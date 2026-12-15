@@ -1,1794 +1,3844 @@
-PROMPT UNIQUE — C01.0 : INVESTIGATION TECHNIQUE APPROFONDIE DES BUDGETS, DU RAISONNEMENT, DES PERFORMANCES ET DE LA RÉCUPÉRATION DES TRONCATURES D'ODS-ENTREPRISE
+INVENTAIRE TECHNIQUE EXHAUSTIF — ODS-ENTREPRISE APRÈS LES PHASES 1 ET 2
 
-1. Mission
+Reconstitution documentaire des 55 photographies du rapport inventaire-technique-ods-phases-1-2.md
 
-Agis comme un architecte logiciel senior et expert en harnais IA agentiques, Java, Spring Boot, Python, TypeScript, SQLite, Mistral Vibe, LiteLLM, protocoles LLM, optimisation des tokens, gestion du contexte, streaming et résilience.
+Note de reconstitution : le présent fichier restitue les 47 sections du rapport photographié, leurs tableaux, leurs schémas et leurs constats lisibles, dans l'ordre documentaire. Il s'agit d'une transcription structurée et reformulée, non d'une copie octet pour octet du Markdown original. Les chevauchements entre photos sont dédupliqués. Les informations absentes, coupées ou insuffisamment lisibles sont signalées ; aucune signature de méthode ni aucun contrat manquant n'est inventé. Les références aux fichiers/lignes et qualifications sont celles de l'auteur du rapport, et non le résultat d'une nouvelle inspection du dépôt d'entreprise. Les empreintes sont conservées sous forme de préfixes quand leur lecture complète n'est pas nécessaire ou certaine. Les valeurs de secrets ne sont pas reproduites.
 
-Ta mission consiste à réaliser une investigation technique exhaustive, ciblée, factuelle et non tranchante concernant les anomalies de performance et de génération identifiées après l'implémentation des Phases 1 et 2 d'ODS-Entreprise.
+Produit : extension VS Code organisation-development-standard (ODS-Entreprise), moteur Java, Gateway Spring Boot embarquée, bridge Python Mistral Vibe, persistance SQLite. Commit inventorié : 67d31b8 (branche feat/phase2, 14/12/2026 16:53:06 +0100). D03 activée : la Gateway embarquée bascule sur SQLite avec migration H2 automatique. Date de l'inventaire : 14/12/2026, observations runtime jusqu'à 21:50 UTC selon le rapport. Nature : inventaire factuel uniquement ; aucune correction, aucune modification du code, des configurations, ressources signées, bases de données ou processus. Le rapport est le seul livrable annoncé.
 
-Cette investigation constitue l'étape préalable C01.0 du futur chantier de correction C01.
+1. Objet, cadre et périmètre de l'inventaire
 
-Elle doit permettre à un architecte externe au repository de comprendre précisément :
+Le document décrit l'implémentation réelle d'ODS-Entreprise après les Phases 1 (D01–D05) et 2 (D06–D13), sur le commit 67d31b8 et dans l'instance VS Code installée. Il est destiné à un architecte sans accès direct au dépôt ; les affirmations importantes sont associées à des preuves et qualifications.
 
-- La construction des requêtes LLM.
-- La sélection des modèles et de leurs capacités.
-- Le calcul des budgets de contexte et de sortie.
-- La configuration effective du raisonnement.
-- La propagation réelle des paramètres jusqu'au backend LLM.
-- Le rôle exact du SDK Mistral Vibe.
-- La consommation des tokens.
-- Les mécanismes de récupération des réponses tronquées.
-- Les raisons pour lesquelles certaines tâches consomment des dizaines de milliers de tokens sans produire de résultat exploitable.
-- Les interactions avec la compaction, les outils natifs, la persistance SQLite et le Completion Guard.
-- Les causes confirmées, probables ou encore inconnues des anomalies observées.
+Périmètre : architecture et processus (7–14), contrats/configuration/gouvernance (15–21), outils natifs/MCP et harnais IA (22–28), SQLite (29–32), parcours et runtime (33–36), synthèses et annexes (37–47). Le rapport photographié présente une numérotation légèrement différente dans sa phrase introductive. Sont exclus : corrections détaillées (renvoi aux fiches de l'audit), évolutions fonctionnelles et réexécution des anciens prompts d'implémentation.
 
-Le livrable principal et unique doit être :
+2. Méthode d'investigation et mécanismes de preuve
 
-"investigation-c01.md"
+Cinq canaux non intrusifs :
 
-Le rapport doit être autonome, suffisamment détaillé pour permettre une analyse et un arbitrage ultérieurs sans accès direct au repository.
+Lecture statique du code source au commit 67d31b8, arbre Git propre avant et après. Les éléments cités sont annoncés comme lus dans les sources.
 
-Tu ne dois choisir, recommander définitivement ni implémenter aucune solution corrective.
+Inspection des artefacts disponibles dans .artifacts/ : NORMAL du 13/12, DEBUG du 14/12, datation et comparaison notamment de managed.js.
 
----
+Observation runtime en lecture seule : journaux d'extension de deux installations, vibe-trace.log, stdout Gateway capturé dans les journaux, sans nouvelle instrumentation.
 
-2. Contraintes impératives
+Inspection SQLite en lecture seule, mode=ro, compatible WAL, sans écriture, checkpoint ou maintenance.
 
-Cette mission est exclusivement une investigation technique.
+Réutilisation contrôlée de refont/audit-phases-1-2.md : 16 fiches AUD, 383 tests PASS et aucun FAIL lors du replay précédent. Les faits repris sont identifiés comme tels.
 
-Il est strictement interdit de :
+Une classe ou propriété présente ne suffit pas à prouver son utilisation runtime. Les faits historiques sont distingués des faits actuels. Les mocks ne sont pas des preuves de bout en bout. Les données non établies sont marquées INCONNU/NON_VÉRIFIABLE. Les noms doivent être vérifiés. Anonymisation des chemins personnels, URL de gouvernance et identifiants ; aucun secret recopié.
 
-- Modifier le code Java, Python, TypeScript ou JavaScript.
-- Modifier l'architecture existante.
-- Modifier le moteur Java.
-- Modifier la Gateway.
-- Modifier le bridge Python Vibe.
-- Modifier les paramètres LLM.
-- Modifier "gateway.env", "gateway.env.example", "deployment.json" ou "application.yml".
-- Modifier les ressources "ai-harness-config" et "ai-policies".
-- Modifier les prompts, skills, agents, tasks ou contrats d'outils.
-- Modifier les quotas ou plafonds de sortie.
-- Modifier les signatures ou manifestes.
-- Régénérer les bundles signés.
-- Modifier la base SQLite.
-- Modifier les logs existants ou leur configuration.
-- Activer une instrumentation supplémentaire dans le produit.
-- Redémarrer ou arrêter les processus actifs de l'utilisateur.
-- Effectuer un commit, push, merge, rebase ou nettoyage destructif.
-- Contourner les restrictions de l'entreprise.
-- Demander des privilèges administrateur.
-- Introduire des fonctionnalités relevant d'une nouvelle phase.
+3. Grille de qualifications
 
-La seule écriture permanente autorisée est la production du rapport demandé dans un emplacement documentaire autorisé.
+Qualification
 
-Des scripts temporaires d'analyse non intrusifs peuvent être utilisés dans un emplacement de travail autorisé, à condition de ne modifier ni le repository, ni les artefacts, ni les données utilisateur.
+Signification
 
-Les observations de la base SQLite doivent être réalisées en lecture seule, sans checkpoint forcé, maintenance, migration, fusion ou modification de données.
+PROUVÉ_CODE
 
-Ne lance pas de nouvelles requêtes payantes vers le fournisseur LLM, ni de tests susceptibles d'affecter un traitement actif, sans autorisation explicite.
+Comportement établi par lecture du code actuel
 
-Si une preuve nécessite une instrumentation indisponible ou un accès au backend non autorisé, indique précisément cette limite dans le rapport.
+PROUVÉ_RUNTIME
 
-Le chantier relatif à l'exposition des secrets dans les journaux DEBUG est hors périmètre de C01.0. Toutefois, aucune valeur sensible ne doit être reproduite dans le rapport.
+Comportement directement observé en exécution (logs, bases, sorties)
 
----
+PROUVÉ_TEST
 
-3. Documents de référence
+Comportement démontré par un test identifié (suite rejouée ou test existant selon le rapport)
 
-Recherche et examine les documents suivants lorsqu'ils sont disponibles :
+PROUVÉ_ARTEFACT
 
-- "audit-phases-1-2.md".
-- "inventaire-technique-ods-phases-1-2.md".
-- "audit-file-contracts.md".
-- "parcours-qualite-1112-soir.md".
-- "optimization-report.md".
-- "optimization-benchmark.md".
-- Les rapports d'analyse des logs du 14 décembre 2026.
-- Les rapports d'implémentation et de validation de la Phase 2.
-- Les décisions D01 à D13.
-- Les configurations et documentations relatives aux modèles LLM.
-- Les ressources effectivement utilisées par "ai-harness-config" et "ai-policies".
+Présence vérifiée dans un artefact compilé (VSIX/JAR)
 
-Identifie leurs dates, versions et commits.
+DOCUMENTÉ_SEULEMENT
 
-Ne réexécute pas leurs anciennes instructions d'implémentation.
+Présent uniquement en documentation, non vérifié dans le code
 
-Les rapports historiques constituent des sources d'investigation, mais le code actuel, les artefacts et les observations runtime doivent rester les références principales.
+DÉDUIT
 
----
+Déduction technique argumentée, non démontrée directement
 
-4. Anomalies à investiguer
+HYPOTHÈSE
 
-AUD-PERF-01 — Plafond de sortie effectif
+Explication restant à vérifier
 
-Les rapports précédents indiquent :
+NON_OBSERVÉ
 
-- Une valeur "ODS_REQUESTED_OUTPUT_TOKENS=16384" dans la configuration de déploiement.
-- Une valeur par défaut de 81 920 dans "application.yml".
-- Un plafond "maxOutputTokens=81920" dans la politique signée.
-- Des réponses tronquées à 16 384 tokens.
+Comportement non rencontré dans les traces examinées
 
-Vérifie si ces informations sont toujours exactes dans les objets actuellement examinés.
+NON_VÉRIFIABLE
 
-Détermine si la valeur 16 384 correspond :
+Informations ou accès insuffisants
 
-- À une limite fixe de déploiement.
-- À une valeur initiale adaptable.
-- À un plafond par requête.
-- À un plafond global.
-- À une valeur propre au modèle.
-- À une limite imposée par le fournisseur.
-- À une limitation supplémentaire du bridge ou du SDK.
+ABSENT
 
-Ne considère pas automatiquement qu'une valeur inférieure au maximum signé constitue une violation de politique. Détermine si la valeur signée représente un plafond de sécurité, une capacité déclarée ou une valeur de fonctionnement attendue.
+Absence établie après recherche suffisante
 
-AUD-FONC-01 — Raisonnement non maîtrisé
+BLOQUÉ
 
-Les rapports indiquent que la Gateway journalise "thinking=off", alors que certaines réponses présentent :
+Vérification empêchée par une contrainte identifiée
 
-- Un "reasoning_content" non vide.
-- Un contenu final vide ou inutilisable.
-- Une consommation de 16 384 tokens de complétion.
-- Un "finish_reason=length".
-- Des troncatures répétées après continuation.
+4. Identité technique de l'environnement étudié
 
-L'attribution de cette anomalie au backend LLM n'est pas définitivement démontrée.
+Élément
 
-Tu dois examiner indépendamment les hypothèses suivantes :
+Valeur établie
 
-- H1 : paramètre absent ou mal construit côté Gateway.
-- H2 : paramètre perdu ou transformé pendant la sérialisation Java/Python.
-- H3 : paramètre modifié, supprimé ou non supporté par le bridge ou le SDK Vibe.
-- H4 : paramètre filtré ou traduit par LiteLLM.
-- H5 : modèle ou déploiement ne supportant pas la désactivation demandée.
-- H6 : interprétation incorrecte des métriques ou du contenu de raisonnement.
-- H7 : comportement de récupération amplifiant la consommation inutile.
-- H8 : autre cause découverte pendant l'investigation.
+Qualification rapportée
 
-Pour chaque hypothèse, fournis les preuves favorables, contradictoires et manquantes.
+Dépôt
 
-Interaction avec AUD-DEP-01
+bdf-ia-code-assistance, workspace Eclipse
 
-Le rapport mentionne également un arrêt inattendu du bridge Vibe après plusieurs troncatures.
+PROUVÉ_RUNTIME
 
-Examine uniquement les interactions pertinentes avec C01.
+Branche
 
-Détermine si le lien entre le volume des requêtes, les continuations, les timeouts et la mort du bridge est prouvé, probable ou inconnu.
+feat/phase2
 
-Ne suppose pas qu'une succession temporelle constitue une preuve de causalité.
+PROUVÉ_RUNTIME
 
----
+Commit
 
-5. Règles de factualité et de preuve
+67d31b8, 14/12/2026 16:53:06 +0100
 
-Pour chaque constat important, indique :
+PROUVÉ_RUNTIME
 
-- Fichier.
-- Classe ou fonction.
-- Signature.
-- Numéros de lignes.
-- Commit.
-- Extrait technique pertinent.
-- Appelants et composants appelés.
-- Configuration concernée.
-- Preuve statique.
-- Preuve runtime éventuelle.
-- Limites de vérification.
+État Git
 
-Utilise les qualifications suivantes :
+Arbre propre au début et à la fin
 
-Qualification| Signification
-PROUVÉ_CODE| Établi par lecture du code actuel
-PROUVÉ_ARTEFACT| Établi dans un artefact compilé
-PROUVÉ_RUNTIME| Directement observé en exécution
-PROUVÉ_TEST| Démontré par un test identifié
-CONFIRMÉ| Cause établie par des preuves suffisantes
-PROBABLE| Plusieurs preuves convergentes, causalité non totalement démontrée
-HYPOTHÈSE| Explication possible
-CONTREDIT| Hypothèse réfutée par les preuves
-NON_OBSERVÉ| Comportement absent des traces examinées
-NON_VÉRIFIABLE| Accès ou données insuffisants
-INCONNU| Information indisponible
+PROUVÉ_RUNTIME
 
-Ne confonds jamais :
+Version produit
 
-- Un paramètre déclaré et un paramètre effectivement transmis.
-- Un paramètre transmis et un paramètre accepté par le fournisseur.
-- Un paramètre accepté et un paramètre réellement appliqué par le modèle.
-- Un plafond annoncé et une capacité réellement supportée.
-- Un token de raisonnement et un token de sortie visible.
-- Une réponse persistée et une réponse effectivement traitée.
-- Une continuation déclenchée et une récupération réussie.
+0.0.1-SNAPSHOT (vscode-extension/package.json)
 
-N'invente aucun contrat, aucune signature, aucune formule, aucune métrique ni aucun résultat.
+PROUVÉ_CODE
 
----
-
-PARTIE A — IDENTIFICATION DES OBJETS ÉTUDIÉS
-
-6. Environnement et versions
-
-Relève l'environnement réel au moment de l'investigation :
+VSIX installé
 
-- Branche Git et commit.
-- État Git initial.
-- Version du VSIX installé.
-- Date de construction et d'installation.
-- Mode DEBUG ou NORMAL.
-- Version Java embarquée.
-- Version Python réellement utilisée.
-- Version Spring Boot.
-- Version SQLite JDBC.
-- Version exacte du SDK Mistral Vibe.
-- Fournisseur et modèle réellement sélectionnés.
-- Configuration de transport active.
-- Version de LiteLLM, uniquement si disponible.
-- Version du bundle harnais.
-- Version de la politique signée.
-- Profils de déploiement.
+DEBUG construit le 14/12 à 16:33, installé à 16:51, managed.js identique au dépôt, SHA-256 préfixe 390cee9f
 
-Distingue les objets suivants :
+PROUVÉ_ARTEFACT
 
-1. Code source actuel.
-2. VSIX DEBUG installé.
-3. VSIX NORMAL disponible.
-4. Ressources signées actives.
-5. Configuration effective du processus Gateway.
-6. Configuration du bridge.
-7. Configuration du proxy ou fournisseur accessible.
+Mode
 
-Le rapport précédent mentionne le commit "67d31b8", le SDK Vibe 3.0.3, le bundle v10 et la politique v18.
+DEBUG, flag figé au build (tools/build.py:121–144)
 
-Vérifie ces références au lieu de les considérer comme des constantes toujours valides.
+PROUVÉ_CODE
 
-Si les objets ne correspondent pas exactement, identifie les différences et leurs conséquences sur l'investigation.
+NORMAL candidat
 
----
+.artifacts/bdf-ia-code-assistance-external-0.0.1-SNAPSHOT.vsix, 13/12 05:53, antérieur à D03 active
 
-PARTIE B — INVENTAIRE EXHAUSTIF DES MÉTHODES JAVA
+PROUVÉ_ARTEFACT pour la datation
 
-7. ModelBudget.java
+VS Code
 
-Localise le fichier exact "ModelBudget.java".
+Version utilisée non relevée directement par l'inventaire, engines.vscode = ^1.95.0
 
-Fournis une fiche complète de la classe :
+NON_VÉRIFIABLE / PROUVÉ_CODE
 
-- Package.
-- Module.
-- Annotations.
-- Constructeurs.
-- Champs.
-- Constantes.
-- Dépendances injectées.
-- État mutable.
-- Méthodes publiques, protégées, privées et package-private.
-- Surcharges.
-- Classes internes éventuelles.
+OS
 
-Pour chaque méthode déclarée, fournis :
+Windows, Git Bash
 
-Élément| Information
-Nom| Nom exact
-Signature| Paramètres et retour
-Visibilité| Visibilité Java
-Localisation| Fichier et lignes
-Entrées| Données et configurations
-Calcul| Algorithme ou formule exacte
-Sorties| Valeur retournée
-Appelants| Classes et méthodes
-Appels sortants| Dépendances utilisées
-Exceptions| Conditions d'échec
-Effets de bord| Persistance, quotas ou autres
-Tests| Références
-Runtime| Preuve éventuelle
+PROUVÉ_RUNTIME
 
-Recopie les extraits de code indispensables à la compréhension des calculs.
-
-Ne te limite pas à décrire la responsabilité générale de la classe.
+Java
 
-7.1. Formules exactes
+Class file v69 (Java 25) constaté pour une application générée (AUD-QUAL-01) ; version exacte du compilateur Maven non vérifiée
 
-Reconstitue toutes les formules existantes concernant :
+PROUVÉ_RUNTIME pour le symptôme
 
-- Fenêtre contextuelle maximale.
-- Budget maximal d'entrée.
-- Plafond de sortie.
-- Budget demandé par la tâche.
-- Budget restant.
-- Marge de sécurité.
-- Réservation de tokens.
-- Quota utilisateur.
-- Quota projet.
-- Quota fournisseur.
-- Seuil de compaction.
-- Adaptation selon le modèle.
-- Adaptation selon la tâche.
-- Adaptation selon le nombre de tours.
-- Ajustement après troncature.
+Spring Boot
 
-Pour chaque formule, indique :
+4.1.2 (parent POM)
 
-- Les variables exactes utilisées.
-- Leur origine.
-- Leur unité.
-- Leur valeur par défaut.
-- Leur ordre d'application.
-- Les opérations "min", "max", clamp ou arrondi.
-- Les valeurs de secours.
-- Les traitements des valeurs absentes, nulles, négatives ou invalides.
+PROUVÉ_CODE
 
-Vérifie notamment si le plafond correspond réellement à :
+SQLite JDBC
 
-"min(capDéploiement, capPolitique, capacitéModèle)"
+3.53.2.1 (ods-gateway)
 
-ou si d'autres contraintes interviennent.
+PROUVÉ_CODE
 
-Fournis la formule réellement implémentée, et non une formule simplifiée supposée.
+H2
 
-7.2. Simulation du calcul actuel
+Scope runtime, source de migration
 
-À partir du code lu, reconstitue des exemples numériques pour les cas suivants :
+PROUVÉ_CODE
 
-- Déploiement à 16 384 et politique à 81 920.
-- Déploiement à 81 920 et capacité modèle inférieure.
-- Budget restant inférieur au plafond de sortie.
-- Contexte proche de sa limite.
-- Modèle sans capacité de sortie renseignée.
-- Tâche simple.
-- Tâche complexe.
-- Continuation après troncature.
-- Plusieurs tours déjà consommés.
+Python
 
-Ces exemples doivent être calculés à partir des formules existantes, sans modifier la configuration.
+3.12.6
 
-Indique clairement qu'il s'agit de simulations du comportement actuel et non de nouvelles exécutions du fournisseur.
+PROUVÉ_RUNTIME
 
-7.3. Caractère réellement adaptatif
+Mistral Vibe
 
-Détermine si le budget de sortie :
+VIBE_VERSION = "3.0.3" (runtime_bundle.py:15)
 
-- Est recalculé à chaque tour.
-- Est fixe pendant un job.
-- Dépend de la tâche.
-- Dépend de la taille du contexte.
-- Dépend des tokens déjà consommés.
-- Dépend de la réponse précédente.
-- Peut évoluer après une troncature.
-- Est limité systématiquement par une valeur de déploiement fixe.
+PROUVÉ_CODE
 
-Distingue un simple calcul de plafond d'une véritable adaptation dynamique.
+Node/npm/TypeScript
 
----
+Versions exactes non relevées, builds non rejoués dans cet inventaire
 
-8. ModelSelection.java
+NON_VÉRIFIABLE
 
-Produis un inventaire exhaustif de toutes les méthodes, signatures et responsabilités de "ModelSelection.java", selon le format de la section 7.
+Fournisseur LLM
 
-Approfondis particulièrement :
+Proxy LiteLLM interne, transport API ; alias et modèle visibles dans les audits
 
-- Résolution du modèle sélectionné dans l'interface.
-- Résolution des alias.
-- Résolution du fournisseur.
-- Résolution de l'identifiant réel du modèle.
-- Sélection selon la tâche.
-- Sélection selon les politiques.
-- Sélection selon les agents.
-- Sélection du transport.
-- Capacités déclarées.
-- Fenêtre contextuelle.
-- Plafond maximal de sortie.
-- Paramètres de raisonnement.
-- Paramètres de streaming.
-- Valeurs par défaut.
-- Fallbacks.
-- Restrictions.
-- Validation de compatibilité.
-- Comportement en cas de configuration incomplète.
+PROUVÉ_RUNTIME
 
-Détermine comment un alias de modèle est associé au modèle réellement invoqué.
+Ressources actives
 
-Vérifie si les capacités sont :
+Harnais v10 (24345d61…), politique v18 (b2478ec6…), clé de test local-test-only
 
-- Déclarées dans un catalogue signé.
-- Définies dans le code.
-- Fournies par le proxy.
-- Déduites du nom du modèle.
-- Détectées dynamiquement.
-- Utilisées sans vérification runtime.
+PROUVÉ_RUNTIME
 
-Recherche toute logique conditionnelle basée sur des préfixes ou motifs de noms de modèles.
+Déploiement
 
-Vérifie notamment si les familles GPT, GLM, Mistral, DeepSeek ou autres sont traitées selon leurs capacités réelles ou selon une simple convention de nommage.
+deployment.json généré au packaging (runtime_bundle.py:158–161)
 
-Ne suppose pas que ces familles sont toutes disponibles : ne documente comme actives que celles effectivement identifiées.
+PROUVÉ_CODE
 
----
+Modules Maven : ods-contracts, ods-java-core, ods-gateway. Extension : vscode-extension/. Bridge : scripts/vibe_bridge.py et modules associés.
 
-9. AiService.java
+5. Les quatre objets étudiés : code, VSIX installé, artefacts, ressources signées
 
-Produis l'inventaire de toutes les méthodes déclarées dans "AiService.java".
+Objet
 
-Pour les méthodes directement liées à C01, fournis en plus les extraits de code nécessaires, leurs signatures exactes et une analyse détaillée des branches conditionnelles.
+État au 14/12
 
-Les références historiques suivantes constituent uniquement des points de repère :
+Preuves rapportées
 
-- Lignes 796–799 : détection de boucle improductive.
-- Lignes 872–899 : détection et traitement des troncatures.
-- Lignes 906–929 : récupération des appels d'outils.
-- Lignes 985–1018 : Completion Guard.
-- Lignes 1321–1360 : détection des boucles.
-- Lignes 1430–1508 : compaction.
+Code source
 
-Vérifie les lignes et noms de méthodes actuels.
+Commit 67d31b8, activation SQLite
 
-9.1. Construction des requêtes LLM
+Git
 
-Reconstitue le chemin exact depuis la création du job jusqu'à l'appel du fournisseur.
+VSIX DEBUG installé
 
-Documente les méthodes qui construisent :
+managed.js identique, D03 active, migration h2_to_sqlite/DONE vers 15:53:30 UTC, bases SQLite initialisées à 18:36 et 18:38
 
-- Les messages.
-- Le system prompt.
-- Les instructions signées.
-- Les instructions spécifiques aux tâches.
-- Les skills.
-- Les agents.
-- Les schémas d'outils.
-- L'historique.
-- Les résultats d'outils.
-- Les preuves de lecture.
-- Le plan courant.
-- Les obligations restantes.
-- Les résumés.
-- Les instructions de continuation.
-- Les paramètres LLM.
+Artefact + runtime
 
-Détermine quelles parties sont reconstruites à chaque tour et quelles parties sont réutilisées.
+Builds
 
-Identifie l'ordre exact des messages et leur rôle.
+DEBUG 14/12 à jour ; NORMAL 13/12 STALE ; anciens VSIX du 10/12 et 04/12
 
-9.2. Construction et transmission de la configuration du modèle
+Artefacts, dates
 
-Recherche l'origine et l'utilisation de chaque paramètre :
+Ressources signées
 
-- "thinking".
-- "reasoning_effort".
-- "reasoning_budget".
-- "max_tokens".
-- "max_completion_tokens".
-- "max_output_tokens".
-- "temperature".
-- "top_p".
-- "stream".
-- "tool_choice".
-- "parallel_tool_calls".
-- "stop".
-- Timeouts.
-- Paramètres supplémentaires réellement présents.
-
-Pour chacun, distingue :
-
-1. Valeur configurée.
-2. Valeur validée.
-3. Valeur calculée.
-4. Valeur journalisée.
-5. Valeur ajoutée à l'objet de requête.
-6. Valeur sérialisée.
-7. Valeur transmise à "VibeProvider".
+Bundle v10 + politique v18 servis et enregistrés (watermarks) ; signature test, production en attente
 
-Détermine si "MODEL_CONFIG thinking=off" décrit simplement une configuration interne ou une instruction réellement incluse dans la requête.
+Runtime
 
-9.3. Traitement des réponses
+Le numéro de version identique ne garantit pas l'alignement. La comparaison de contenu porte notamment sur managed.js. Le NORMAL n'a pas été réinspecté intégralement octet par octet ; son caractère obsolète s'appuie sur les dates et l'absence de reconstruction post-D03. Il convient de distinguer preuve de datation et déduction sur le contenu.
 
-Documente le traitement exact de :
+6. Référentiel documentaire examiné
 
-- "content".
-- "reasoning_content".
-- Autres champs de raisonnement présents.
-- "tool_calls".
-- "finish_reason".
-- "usage".
-- Réponses vides.
-- Réponses partielles.
-- Réponses tronquées.
-- Réponses invalides.
-- Erreurs fournisseur.
-- Réponses interrompues pendant le streaming.
+Document
 
-Identifie le moment où la réponse devient durable dans SQLite.
+Emplacement / observation
 
-Détermine si certaines informations de raisonnement sont conservées, réinjectées, ignorées, filtrées ou utilisées dans la construction du tour suivant.
+Prompt Phase 2 D01–D13
 
-Ne reproduis pas le contenu privé détaillé du raisonnement du modèle. Utilise uniquement sa présence, sa taille, ses compteurs et les métadonnées nécessaires au diagnostic.
+refont/prompt.txt (102 446 octets selon la capture), utilisé comme référentiel, non réexécuté
 
----
+Audit Phases 1–2
 
-10. VibeProvider.java
+refont/audit-phases-1-2.md (98 139 octets, 16 fiches AUD), faits runtime repris
 
-Produis l'inventaire exhaustif des méthodes de "VibeProvider.java".
+Suivi de mise en œuvre
 
-Décris précisément :
+refont/suivi-taches/phase2-implementation-tracking.md, phase2-final-report.md, phase2-validation.md, phase2-security-review.md, phase2-signed-resources.md, phase2-sqlite-activation.md, phase2-ui-validation.md, phase2-baseline.md, phase2-progress.md
 
-- Initialisation du provider.
-- Création du processus Python.
-- Sélection du runtime.
-- Pool de processus.
-- Réutilisation.
-- Sérialisation des requêtes.
-- Protocole stdin/stdout.
-- Lecture des réponses.
-- Agrégation du streaming.
-- Corrélation des requêtes.
-- Gestion de la concurrence.
-- Timeouts.
-- Retries.
-- Annulation.
-- Gestion des erreurs.
-- Détection de mort du processus.
-- Réinitialisation éventuelle.
-- Nettoyage.
-- Retour des métriques LLM.
-
-Vérifie notamment les références historiques :
-
-- Lignes 662–668 : absence de réponse finale du bridge.
-- Lignes 773–815 : mapping des erreurs.
-- Lignes 788–789 : information DEBUG sur le code de sortie.
-- Lignes 810–814 : traduction éventuelle de "VIBE_REQUEST_FAILED".
-
-10.1. Contrat exact Java/Python
-
-Identifie le DTO ou la structure utilisée pour construire la requête vers le bridge.
-
-Fournis :
-
-- Schéma complet de la requête.
-- Schéma complet de la réponse.
-- Champs obligatoires.
-- Champs facultatifs.
-- Types.
-- Identifiants.
-- Valeurs par défaut.
-- Contraintes.
-- Format d'erreur.
-- Format des fragments de streaming.
-- Format de fin de réponse.
+Contrats de fichiers
 
-Le rapport précédent fournit seulement un exemple représentatif :
-
-{
-  "id": "<request-id>",
-  "action": "complete",
-  "payload": {
-    "messages": [],
-    "tools": [],
-    "max_tokens": 16384,
-    "stream": true
-  }
-}
-
-Vérifie le véritable contrat.
-
-Ne considère pas cet exemple comme exhaustif.
+refont/suivi-taches/audit-file-contracts.md
 
-Détermine si le paramètre "thinking" ou son équivalent apparaît réellement dans ce protocole.
+Optimisation
 
-10.2. Providers alternatifs
+optimization-report.md, optimization-benchmark.md, optimization-progress.md
 
-Examine également, lorsqu'ils existent :
-
-- "ModelProvider.java".
-- "MistralProvider.java".
-- "MistralStream.java".
-- "ManagedProviderRegistry.java".
-- Les classes de configuration associées.
+UI
 
-Détermine quels chemins sont réellement actifs et lesquels sont simplement disponibles dans le code.
+implementation-bouton-envoi-dynamique.md, implementation-plan-execution-epingle.md
 
-Identifie les éventuelles différences de comportement entre transport direct et transport via Vibe concernant le raisonnement, le streaming, les budgets et les erreurs.
+Analyse logs
 
-Ne bascule pas le transport pendant cette investigation.
+refont/analyse/analyse-phase2-logs-2026-12-14.md, refont/verification-code-logs-2026-12-14.md (chemin à confirmer sur original)
 
----
+Prompt Phase 1 dédié
 
-PARTIE C — INVESTIGATION DU BRIDGE PYTHON
+NON TROUVÉ ; contenu reconstruit par documents de suivi
 
-11. Inventaire de vibe_bridge.py
+audit-architecture-actuelle.md, parcours-qualite-1112-soir.md
 
-Produis la liste exhaustive des classes, fonctions et méthodes de "vibe_bridge.py".
+NON TROUVÉS dans le dépôt au moment de l'inventaire
 
-Pour chaque fonction :
+Les affirmations historiques « SQLite actif » ou « qualification graphique validée » doivent être rapprochées des preuves du commit actuel. SQLite est resté dormant avant le correctif du 14/12.
 
-- Nom exact.
-- Signature complète.
-- Paramètres.
-- Valeurs par défaut.
-- Décorateurs.
-- Type de retour déclaré.
-- Numéros de lignes.
-- Responsabilité.
-- Appelants.
-- Fonctions appelées.
-- Effets de bord.
-- Gestion des exceptions.
-- Conditions d'utilisation.
+PARTIE A — INVENTAIRE STATIQUE DE L'ARCHITECTURE
 
-Approfondis particulièrement les fonctions responsables :
+7. Architecture globale réellement implémentée
 
-- Du dispatch des actions.
-- De la lecture stdin.
-- De la sérialisation.
-- De la construction du payload.
-- De la sélection du provider.
-- De la configuration du modèle.
-- Du mapping des paramètres.
-- Des appels SDK.
-- Du streaming.
-- De l'agrégation des réponses.
-- De la normalisation des erreurs.
-- Des retries.
-- Des timeouts.
-- De l'annulation.
-- De l'arrêt du processus.
+7.1 Composants réellement présents
 
-Les références historiques suivantes doivent être vérifiées :
+Composant
 
-- "openai_payload", lignes 616–624.
-- Construction de "max_tokens", lignes 1767–1770.
-- Valeur de "temperature", ligne 1803.
-- "dispatch", lignes 1957–1993.
-- "error_code", lignes 2082–2110.
-- Boucle persistante, lignes 2180–2228.
+Chemin / technologie
 
----
+Responsabilité
 
-12. Analyse exhaustive de openai_payload
+Point d'entrée / repère
 
-Recopie intégralement la fonction "openai_payload" actuelle et les fonctions dépendantes nécessaires à sa compréhension, dans les limites de confidentialité autorisées.
+Extension VS Code
 
-Pour chaque branche conditionnelle, explique :
+vscode-extension/, TypeScript compilé JS
 
-- Condition de déclenchement.
-- Famille ou type de modèle concerné.
-- Paramètres reçus.
-- Paramètres conservés.
-- Paramètres supprimés.
-- Paramètres renommés.
-- Paramètres ajoutés.
-- Paramètres forcés.
-- Valeurs par défaut.
-- Justification présente dans le code ou les commentaires.
+Cycle de vie des processus, UI, HTTP vers Gateway, IPC vers moteur
 
-Vérifie explicitement les comportements historiques suivants :
+src/extension.ts (48 lignes)
 
-- Suppression de "temperature".
-- Renommage de "max_tokens" en "max_completion_tokens".
-- Application de "reasoning_effort="none"" pour certains noms de modèles correspondant à "gpt-6*".
-- Traitement de "thinking".
-- Traitement des alias de modèles non GPT.
+Extension Host
 
-Ne suppose pas que ces transformations s'appliquent à tous les modèles.
+Node.js
 
-Vérifie également la distinction entre :
+Exécute extension.ts, managed.ts, gateway.ts, engine.ts, view.ts
 
-- Paramètre absent.
-- Paramètre "null".
-- Paramètre "false".
-- Paramètre ""off"".
-- Paramètre ""none"".
+package.json → main
 
-Identifie les cas où une valeur explicitement désactivée peut être supprimée par un filtrage, une condition de vérité ou une sérialisation.
+WebView
 
-Détermine si une configuration de raisonnement explicite peut être écrasée par une valeur par défaut.
+media/view.js, chat.js, review.js, style.css, review.css, ods.svg
 
----
+5 onglets, chat, revue de diffs
 
-13. Analyse du SDK Mistral Vibe
+src/view.ts (2555 lignes)
 
-Identifie la version exacte du SDK utilisée par le processus Python actif.
+Moteur Java
 
-Inspecte les sources installées du SDK, si leur consultation est autorisée.
+ods-java-core
 
-Ne te limite pas à sa documentation publique ou à son numéro de version.
+Outils workspace, Git, processus, signatures, catalogues de prompts
 
-Identifie les classes et fonctions du SDK effectivement appelées par le bridge.
+EngineMain (JSON-RPC stdin/stdout, 234 lignes)
 
-Documente :
+Gateway Java
 
-- Objet de configuration du modèle.
-- Objet de requête.
-- Provider.
-- Client HTTP.
-- Transformation des paramètres.
-- Construction du JSON HTTP.
-- Gestion des paramètres supplémentaires.
-- Gestion des paramètres non supportés.
-- Streaming.
-- Désérialisation.
-- Métriques.
-- Retries.
-- Timeouts.
-- Exceptions.
+ods-gateway, Spring Boot 4.1.2, Security, Flyway
 
-Vérifie si le SDK :
+Orchestration IA, persistance, quotas, audits, SSE, gouvernance
 
-- Transmet les paramètres sans modification.
-- Les traduit.
-- Les filtre.
-- Ignore certains paramètres inconnus.
-- Ajoute des valeurs par défaut.
-- Reconstruit les requêtes.
-- Effectue des retries supplémentaires.
-- Transforme les champs de raisonnement.
+GatewayApplication
 
-Détermine précisément où s'arrête l'orchestration ODS et où commence le transport assuré par Vibe.
+Contrats
 
-Identifie le dernier point du code Python où le payload peut encore être modifié avant son envoi HTTP.
+ods-contracts
 
-Si les sources installées du SDK sont inaccessibles, indique NON_VÉRIFIABLE.
+DTO / JSON-RPC / erreurs partagés
 
----
+—
 
-PARTIE D — CONFIGURATION ET RESSOURCES SIGNÉES
+Bridge Python
 
-14. gateway.env et chaîne de packaging
+scripts/vibe_bridge.py (2229 lignes), runtime_bundle.py, vault_secrets.py, local_analysis.py, start_gateway.py
 
-Recherche :
+Transport LLM, processus persistant piloté par Gateway
 
-- "gateway.env".
-- "gateway.env.example".
-- Toutes les variantes autorisées.
-- Les fichiers de configuration utilisés pendant le build.
-- "tools/build.py".
-- "tools/runtime_bundle.py".
-- "scripts/start_gateway.py".
-- Les scripts associés.
+boucle persistante, dispatch 5 actions
 
-Reconstitue le chemin exact de chaque variable de configuration relative à C01.
+Runtime Vibe
 
-Approfondis notamment :
+SDK mistral-vibe 3.0.3
 
-- "ODS_REQUESTED_OUTPUT_TOKENS".
-- Variables de sélection du modèle.
-- Variables du fournisseur.
-- Variables de transport.
-- Variables de raisonnement.
-- Variables de budget.
-- Variables de compaction.
-- Variables de streaming.
-- Variables de timeout.
-- Variables de retry.
-- Variables du bridge persistant.
+Transport fournisseur (voir §12)
 
-Pour chaque variable découverte, fournis :
+bridge
 
-Variable exacte| Type| Défaut| Source| Lecteur| Étape build/runtime| Valeur effective non sensible| Impact| Preuve
+Fournisseur
 
-Vérifie si "gateway.env" existe réellement ou si seul "gateway.env.example" est présent.
+LiteLLM interne
 
-Ne prétends pas connaître la configuration utilisée lors d'un build historique si les preuves correspondantes sont absentes.
+Inférence distante
 
----
+HTTPS depuis bridge
 
-15. deployment.json et configuration runtime
+SQLite
 
-Analyse :
+globalStorage/<extension>/<hash>/gateway.db, WAL
 
-- La génération de "deployment.json".
-- Son inclusion dans le VSIX.
-- Son chargement par "managed.ts".
-- L'injection des variables dans le processus Java.
-- Le mapping Spring Boot.
-- "Settings.java".
-- "ConfigurationValidator.java".
-- "application.yml".
-- Les éventuels profils Spring.
+Jobs, réponses, audits, quotas, lectures, watermarks
 
-Identifie l'origine exacte de la valeur effective "16384", si elle est encore présente.
+Store
 
-Reconstitue, paramètre par paramètre, la priorité réelle entre :
+H2 historique
 
-- Configuration source.
-- Configuration de build.
-- Configuration embarquée.
-- Variables d'environnement.
-- Propriétés Spring.
-- Valeurs par défaut.
-- Catalogue du modèle.
-- Politique signée.
-- Configuration de tâche.
-- Sélection utilisateur.
-- Calcul dynamique du harnais.
+gateway.mv.db, backup de 95 240 192 octets
 
-Ne présente pas toutes ces sources comme une simple chaîne de priorité linéaire si elles constituent en réalité des contraintes indépendantes combinées par un minimum ou une validation.
+Source migration D03 ; plus d'écriture après migration selon observations
 
-Produis une matrice de résolution effective.
+H2ToSqliteMigrator
 
----
+Gouvernance
 
-16. Ressources ai-harness-config
+Java core et Gateway
 
-Examine les ressources actives ou les copies autorisées accessibles.
+Chargement/validation ressources, politique, watermark anti-replay, surveillance
 
-Identifie intégralement les ressources relatives à C01 :
+SignedDocuments, HarnessBundles, PathGuard, Secrets, GovernanceMain, PolicyService, HarnessProvisioner, HarnessMonitor, HarnessStore, SessionSecurity
 
-- Catalogue de modèles.
-- Capacités déclarées.
-- Configuration de contexte.
-- Configuration des budgets.
-- Configuration de raisonnement.
-- System prompts.
-- Instructions de génération.
-- Instructions de lecture.
-- Instructions de modification.
-- Instructions de continuation.
-- Instructions de récupération des troncatures.
-- Instructions de compaction.
-- Completion Guard.
-- Schémas d'outils.
-- Tasks et agents concernés.
+Ressources signées
 
-Pour chaque ressource :
+dépôt séparé bdf-ai-harness-config ; ai-project-policy.json + .sig dans projet GitLab de gouvernance
 
-- Chemin exact.
-- Version.
-- Empreinte autorisée.
-- Contenu pertinent.
-- Consommateur Java.
-- Méthode de chargement.
-- Conditions d'activation.
-- Valeur réellement utilisée.
-- Correspondance avec les traces runtime.
+Instructions, skills, agents, tâches, outils, politique
 
-Fournis les extraits exacts des instructions de continuation et de génération de lots plus petits.
+HarnessBundles, PolicyService
 
-Détermine si ces instructions sont réellement injectées après une troncature ou simplement présentes dans un bundle.
+Outils natifs
 
-Si le repository externalisé est indisponible, exploite uniquement les ressources actives dont la consultation est autorisée et signale les lacunes.
+NativeToolRegistry, WorkspaceTools
 
-Ne reconstruis pas des prompts ou schémas supposés.
+13 outils exposables au modèle
 
----
+§22
 
-17. Ressources ai-policies
+MCP
 
-Examine les politiques signées concernant :
+ManagedMcpRegistry
 
-- Modèles autorisés.
-- Capacités.
-- Plafonds de sortie.
-- Fenêtres de contexte.
-- Raisonnement.
-- Budgets.
-- Quotas.
-- Nombre de tours.
-- Nombre de continuations.
-- Retries.
-- Restrictions propres aux tâches.
-- Outils autorisés.
+Registre MCP
 
-Identifie la signification exacte de "maxOutputTokens=81920", si cette valeur est encore présente.
+§23
 
-Détermine si cette propriété :
+Intégrations
 
-- Autorise jusqu'à 81 920 tokens.
-- Impose une valeur fixe.
-- Constitue un plafond.
-- Déclare une capacité du modèle.
-- S'applique à un appel, un job ou une autre unité.
+ScanService, LocalScanner, GitLabClient, XrayGraph, RemoteHttp, LOCAL_SBOM, local_analysis.py
 
-Vérifie la cohérence entre les ressources signées, les paramètres de déploiement et le code consommateur.
+Qualité, sécurité, GitLab, Xray, SBOM
 
-Aucune modification de politique n'est autorisée.
+—
 
----
+Build
 
-PARTIE E — TRAÇABILITÉ DES PARAMÈTRES JUSQU'AU BACKEND
+tools/build.py, runtime_bundle.py, provision.py, check_harness.py
 
-18. Matrice complète de propagation
+VSIX, deployment.json, vérifications
 
-Pour chaque paramètre réellement identifié, produis le tableau suivant :
+build.py
 
-Paramètre| Politique/catalogue| Déploiement| ModelSelection| ModelBudget| AiService| VibeProvider| JSON Java/Python| Bridge| SDK| HTTP final| LiteLLM| Modèle| Preuve
+Aucun module harness séparé dans ce dépôt : le bundle est dans un dépôt Git distinct. Aucun répertoire ai-policies détecté dans le dépôt principal : la politique est un fichier signé du projet de gouvernance.
 
-Utilise explicitement les valeurs suivantes lorsque nécessaire :
+7.2 Diagramme d'architecture globale (reconstitué)
 
-- CONSERVÉ.
-- RENOMMÉ.
-- SUPPRIMÉ.
-- AJOUTÉ.
-- FORCÉ.
-- ABSENT.
-- NON_VÉRIFIABLE.
+flowchart TD
+  B[Bundle harnais v10 et politique v18] --> G[Gouvernance: PolicyService, SignedDocuments, HarnessMonitor]
+  G -->|Ed25519, watermark| GW[Gateway Spring Boot]
+  subgraph VS[VS Code]
+    W[WebView 5 onglets] <-->|protocol.ts messages autorisés| E[Extension Host: extension.ts, managed.ts, gateway.ts, engine.ts, view.ts]
+  end
+  E <-->|HTTP REST et SSE localhost| GW
+  E <-->|JSON-RPC stdin/stdout| J[Moteur Java EngineMain]
+  J --> P[Workspace: fichiers, Git, processus]
+  GW <-->|JSON lignes stdin/stdout| V[Bridge Python / SDK Vibe 3.0.3]
+  V <-->|HTTPS API| L[Proxy LiteLLM interne]
+  GW --> S[(SQLite gateway.db WAL)]
+  GW -. migration .-> H[(H2 gateway.mv.db historique)]
+  A[Python auxiliaire local_analysis.py, vault_secrets.py] --> GW
 
-La matrice doit permettre d'identifier exactement le premier étage où un paramètre disparaît ou change de valeur.
+7.3 Diagramme des processus runtime
 
-18.1. Distinction des frontières de preuve
+flowchart TD
+  E[VS Code Extension Host] --> G[Gateway active PID 18992 port 61736, 18:38]
+  E -. plus connectée .-> O[Gateway orpheline PID 22032 port 61406, 18:36]
+  G --> V[Bridge Python persistant]
+  G --> M[Moteur Java EngineMain, IPC]
 
-Distingue impérativement :
+Le dessin runtime du rapport rattache le moteur à la Gateway, alors que le diagramme global et engine.ts le rattachent à l'extension. Il s'agit d'une ambiguïté de représentation à ne pas transformer en preuve de parenté OS. Gateway lancée par managed.ts, port éphémère. Arrêt au rechargement non déterministe : deux ports LISTENING simultanés (AUD-PROC-01).
 
-1. L'objet Java construit.
-2. Le JSON réellement sérialisé vers Python.
-3. Le payload construit par le bridge.
-4. L'objet transmis au SDK.
-5. Le JSON HTTP effectivement envoyé.
-6. Le JSON reçu par LiteLLM.
-7. Le JSON transformé par LiteLLM.
-8. Le comportement réellement observé du modèle.
+7.4 Diagramme de persistance
 
-Ne présente pas les étapes 5 à 8 comme vérifiées lorsque seules les étapes précédentes sont accessibles.
+flowchart TD
+  S[Gateway Store] --> K[sha256 profileId + NUL + root.uri.toString]
+  K --> A[(728409e3… gateway.db: 30 jobs)]
+  K --> B[(bab444c1… gateway.db: 1 job)]
+  K --> C[(232b9953… gateway.db: 5 jobs)]
+  H[(Backup H2 et gateway.mv.db conservés)]
+  A --> T[14 tables identiques]
+  B --> T
+  C --> T
 
-18.2. Payloads représentatifs
+Trois dossiers pour un même workspace ; bases disjointes, voir §29.3 et §32. Les noms de bases sont des préfixes. La première est migrée ; les deux suivantes sont initialisées vierges. La seconde est liée à la Gateway orpheline.
 
-Fournis, lorsqu'ils peuvent être obtenus à partir des traces ou du code :
+7.5 Diagramme de gouvernance
 
-- Une requête initiale.
-- Une requête après résultat d'outil.
-- Une requête de continuation.
-- Une requête après troncature.
-- Une requête après compaction.
+flowchart TD
+  B[Bundle v10] --> HB[HarnessBundles]
+  P[Politique v18 signée] --> PS[PolicyService: snapshot 60 s, watermark]
+  HB --> SD[SignedDocuments Ed25519]
+  SD --> PS
+  HP[HarnessProvisioner] --> HB
+  RI[RuntimeIntegrity] --> PS
+  NT[NativeToolRegistry] --> PS
+  HM[HarnessMonitor cycle 60 s] --> HS[HarnessStore: revérification à chaque lecture]
+  HM --> SS[SessionSecurity: 8 états]
+  PS --> AU[(audit)]
 
-Conserve les paramètres exacts, les types JSON et les champs importants.
+7.6 Diagramme du harnais IA
 
-Anonymise les contenus sensibles, les URLs internes et les identifiants.
+flowchart LR
+  U[Demande WebView] --> E[Extension Host] --> C[GatewayController] --> A[AiService boucle de tours]
+  A --> B[ModelBudget: budgets et réservations]
+  A --> N[NativeToolRegistry: 13 outils]
+  A --> V[VibeProvider] --> P[Bridge Python] --> L[LiteLLM]
+  A --> S[Store] --> DB[(SQLite)]
+  A --> PC[PromptCatalog: compose, cap 65536]
+  A --> CG[Completion Guard et continuations bornées]
 
-Distingue clairement :
+7.7 Diagramme des interfaces graphiques
 
-- Payload réellement capturé.
-- Payload reconstruit par lecture du code.
-- Payload illustratif.
+flowchart TD
+  subgraph W[WebView media/view.js, chat.js, review.js]
+    S[Starter]
+    A[AI Chat]
+    Q[Quality]
+    SE[Security]
+    G[Git]
+    R[Revue de diffs transversale]
+  end
+  S --> C[Contrôleurs view.ts, review.ts, reviewView.ts]
+  A --> C
+  Q --> C
+  SE --> C
+  G --> C
+  R --> C
+  C -->|gateway.ts timeout 150 s| GW[Gateway]
+  C -->|engine.ts 30 s ou 900 s| M[Moteur Java]
 
-Aucune nouvelle interception du trafic ou instrumentation du produit ne doit être activée sans autorisation.
+30 types de messages postMessage autorisés dans protocol.ts.
 
----
+7.8 Diagramme de build et packaging
 
-19. Capacités effectives du backend LLM
+flowchart TD
+  S[Sources Java Maven, TypeScript npm, Python] --> B[tools/build.py 297 lignes]
+  B --> A[Compilation Maven et npm: .artifacts]
+  B --> R[runtime_bundle.py:158–161: deployment.json]
+  R --> RB[Runtime bundle embarqué]
+  B --> V[verify_vsix:121–144: flag DEBUG figé]
+  V --> P[VSIX NORMAL ou DEBUG]
+  P --> I[Installation VS Code]
+  B --> T[test_delivery désactivé:182 et 229]
+  T --> X[Pas de test de livraison automatique]
+  H[check_harness.py: BUNDLE A_externaliser] -. vérification incomplète .-> B
 
-Pour chaque modèle concerné par les anomalies, relève :
+8. Inventaire du code Java — modules, packages et classes
 
-- Alias utilisé dans ODS.
-- Identifiant du modèle résolu.
-- Provider.
-- Type d'API.
-- Fenêtre de contexte déclarée.
-- Plafond de sortie déclaré.
-- Paramètres de raisonnement supportés.
-- Paramètres de raisonnement réellement transmis.
-- Paramètres éventuellement ignorés.
-- Sémantique de "completion_tokens".
-- Présence éventuelle d'un compteur de reasoning tokens.
-- Sémantique du cache.
+Décompte annoncé : 52 fichiers/classes main, hors .artifacts/ et tests : 2 contracts, 13 core, 37 Gateway ; 26 fichiers de test. L'auteur emploie parfois « classe » pour « fichier source » ; le décompte des types internes et méthodes n'est pas fourni.
 
-Utilise en priorité les configurations et documentations autorisées du backend réellement déployé.
+8.1 Module ods-contracts (2)
 
-Ne déduis pas les capacités du backend interne à partir des seules caractéristiques publiques d'un modèle portant un nom similaire.
+Json.java, OdsException.java (fr/bdf/ext/contracts/, d'après §38.1). Contrats/sérialisation JSON-RPC et erreurs partagés, sans logique métier selon le rapport.
 
-Si LiteLLM n'est pas accessible, documente exactement les informations qu'un administrateur du service devrait fournir pour compléter cette investigation.
+8.2 Module ods-java-core (13)
 
-Ne modifie aucune configuration du proxy.
+Classe
 
----
+Package
 
-PARTIE F — ANALYSE DE LA RÉCUPÉRATION DES TRONCATURES
+Lignes
 
-20. Détection des différentes catégories de troncatures
+Responsabilité
 
-Reconstitue toutes les conditions existantes de détection.
+EngineMain
 
-Distingue au minimum :
+runtime
 
-- Texte final tronqué.
-- Réponse vide avec raisonnement.
-- Appel d'outil dont les arguments sont tronqués.
-- Plusieurs appels dont certains sont complets.
-- Réponse tronquée avec appel "plan_update" complet.
-- Réponse partiellement reçue à cause d'une interruption du streaming.
-- Réponse interrompue par un timeout.
-- Résumé de compaction tronqué.
-- Erreur de désérialisation.
+234
 
-Pour chaque catégorie :
+Point d'entrée, dispatch JSON-RPC, environ 20 méthodes outillées
 
-- Condition exacte.
-- Méthode responsable.
-- État du job.
-- Audit émis.
-- Données persistées.
-- Appels d'outils conservés.
-- Appels ignorés.
-- Continuation éventuelle.
-- Nombre de tentatives autorisées.
-- Condition d'échec final.
+WorkspaceTools
 
-Produis une matrice de comportement issue du code réel.
+runtime
 
----
+771
 
-21. Construction exacte des continuations
+Lecture/écriture, offset/limit, SHA-256, recherche, proposition/application, restauration, processus, Git allowlists
 
-Identifie comment le harnais construit une nouvelle requête après "finish_reason=length".
+GitClone
 
-Documente :
+runtime
 
-- Messages ajoutés.
-- Messages conservés.
-- Réponse tronquée réinjectée ou non.
-- Résultats d'outils conservés.
-- Appels complets déjà exécutés.
-- Obligations restantes.
-- Instructions de réduction de la taille des lots.
-- Plan courant.
-- Budget de sortie suivant.
-- Budget restant.
-- Configuration de raisonnement suivante.
-- Contexte transmis.
-- Compaction éventuelle.
-- Compteurs de récupération.
+—
 
-Compare structurellement la requête ayant échoué avec la requête suivante.
+Clonage Git encadré
 
-Détermine si la continuation modifie réellement les conditions d'échec ou se contente de renouveler une requête presque identique.
+ProcessRunner
 
-Produis notamment le tableau :
+runtime
 
-Élément| Tour tronqué| Tour de récupération| Différence effective
-Modèle| | | 
-Thinking| | | 
-Reasoning effort| | | 
-Budget de sortie| | | 
-Budget restant| | | 
-Taille du contexte| | | 
-Instructions| | | 
-Historique| | | 
-Contrats d'outils| | | 
-Résultats persistés| | | 
-Taille du lot demandé| | | 
+—
 
-N'invente aucune valeur pour remplir les cellules indisponibles.
+Exécution locale bornée
 
----
+PathGuard
 
-22. Limites et interaction des compteurs
+security
 
-Identifie toutes les limites susceptibles de terminer un traitement :
+—
 
-- Nombre maximal de tours.
-- Nombre maximal de pas côté extension.
-- Nombre maximal de continuations.
-- Nombre maximal de retries.
-- Nombre maximal de récupérations sélectives.
-- Budget global.
-- Quota projet.
-- Quota fournisseur.
-- Timeout HTTP.
-- Timeout du bridge.
-- Expiration des leases.
-- Limites de boucle improductive.
-- Completion Guard.
+Résolution toRealPath, refus des traversées hors workspace
 
-Le rapport précédent mentionne notamment une limite de 50 pas côté extension et des continuations bornées côté Gateway.
+SignedDocuments
 
-Vérifie les valeurs et leur emplacement exact.
+security
 
-Détermine comment ces différents compteurs interagissent.
+410
 
-Vérifie s'ils sont :
+Vérification Ed25519, politique lignes 128–291
 
-- Conservés entre les tours.
-- Conservés après compaction.
-- Conservés après reprise.
-- Réinitialisés.
-- Persistés.
-- Indépendants.
-- Comptabilisés plusieurs fois pour un même événement.
+HarnessBundles
 
-Identifie les situations où une limite technique peut interrompre une récupération alors que le budget fonctionnel n'est pas encore épuisé.
+security
 
----
+—
 
-23. Génération incrémentale et outils natifs
+Chargement bundle signé
 
-Approfondis l'interaction entre D06, D07 et D08.
+Secrets
 
-Vérifie le contrat actif de :
+security
 
-- "files_read".
-- "changes_propose".
-- "plan_update".
-- Les autres outils intervenant dans les jobs étudiés.
+—
 
-Fournis les schémas JSON complets lorsqu'ils sont accessibles dans les ressources signées autorisées.
+Accès secrets Vault
 
-Analyse en particulier :
+GovernanceMain
 
-- Les opérations CREATE, EDIT, REPLACE et DELETE.
-- La lecture partielle.
-- Les limites de taille des arguments.
-- Les limites de taille des résultats.
-- La taille maximale des propositions.
-- Le regroupement des fichiers.
-- La génération successive d'un même fichier.
-- La consommation de tokens par les propositions de modification.
-- Les instructions imposant ou encourageant des lots cohérents.
-- Les instructions réellement injectées après troncature.
+security
 
-Détermine si le harnais peut réduire lui-même le périmètre d'une demande de génération ou si cette décision est exclusivement déléguée au LLM.
+—
 
-Identifie les différences entre la capacité théorique de génération incrémentale et son utilisation réellement observée.
+Entrée de gouvernance
 
-Vérifie qu'aucun appel tronqué n'est exécuté et qu'aucun appel complet déjà exécuté n'est rejoué sans contrôle.
+PromptCatalog
 
----
+config
 
-PARTIE G — CONTEXTE, CACHE ET CONSOMMATION
+400
 
-24. Construction du contexte et PromptCatalog
+11 tâches natives, composition, cap 65 536 caractères
 
-Analyse les méthodes pertinentes de "PromptCatalog.java", "PromptSource.java", "ToolCatalog.java" et les composants consommateurs.
+PromptSource
 
-Vérifie le plafond historique de 65 536 caractères mentionné dans l'inventaire.
+config
 
-Détermine à quoi il s'applique exactement :
+—
 
-- Composition du prompt.
-- Résultat d'outil.
-- Instruction particulière.
-- Ensemble des messages.
-- Autre mécanisme.
+Source des prompts
 
-Ne confonds pas caractères, octets et tokens.
+StarterService
 
-Pour chaque requête étudiée, identifie lorsque possible :
+starter
 
-- Taille du system prompt.
-- Taille des instructions de gouvernance.
-- Taille des prompts spécialisés.
-- Taille des schémas d'outils.
-- Taille de l'historique.
-- Taille des résultats d'outils.
-- Taille du plan.
-- Taille des résumés.
-- Taille des instructions de continuation.
-- Taille totale du payload.
+—
 
-Distingue les mesures exactes des estimations.
+Génération de projets
 
-Ne convertis pas arbitrairement un nombre de caractères en nombre de tokens.
+StarterOverrides
 
----
+starter
 
-25. Compaction et cache
+—
 
-Reconstitue les méthodes responsables de :
+Overrides de génération
 
-- La compaction préventive.
-- La compaction déclenchée par le budget.
-- La sélection de la fenêtre récente.
-- La production du résumé.
-- La validation du résumé.
-- La conservation du registre de lecture.
-- La restauration du contexte.
-- La stabilité du préfixe.
-- La réutilisation des résultats d'outils.
-- La détection "CACHE_LOW".
-- La détection "CONTEXT_SUMMARY_TRUNCATED".
+8.3 Module ods-gateway (37 annoncées)
 
-Vérifie si la compaction intervient avant, après ou pendant la récupération d'une troncature.
+Classe(s)
 
-Détermine si une continuation peut réinjecter un contexte devenu inutilement volumineux.
+Package
 
-Vérifie également si les réponses de raisonnement non exploitables sont réintroduites dans le contexte.
+Lignes
 
-Analyse les interactions entre :
+Responsabilité
 
-- Réduction du contexte.
-- Stabilité du cache.
-- Nombre de lectures.
-- Nombre de tours.
-- Budget de sortie.
-- Qualité de la génération.
+AiService
 
-Ne conclus pas qu'un taux élevé de cache implique nécessairement une bonne performance globale.
+ai
 
----
+1630
 
-26. Persistance SQLite des budgets et réponses
+Boucle LLM, outils, troncatures, compaction, completion guard, boucles improductives
 
-Analyse les méthodes concernées de "Store.java".
+Store
 
-Approfondis :
+data
 
-- Réservations de tokens.
-- États RESERVED et MEASURED.
-- Mesure de consommation.
-- Mise à jour des quotas.
-- Persistance des réponses LLM.
-- Persistance du statut de traitement.
-- Conservation des compteurs.
-- Persistance des continuations.
-- Persistance des événements de troncature.
-- Reprise après interruption.
-- Gestion des réservations non finalisées.
+897
 
-Identifie les interactions réelles avec les tables :
+Persistance, claims, transactions, quotas, réconciliation, maintenance
 
-- "reservation".
-- "quota".
-- "subject_quota".
-- "provider_quota".
-- "llm_responses".
-- "job".
-- "progress_events".
-- "read_registry".
-- "audit".
+VibeProvider
 
-Vérifie les noms et schémas actuels.
+ai
 
-Pour chaque méthode pertinente, fournis la signature, les requêtes SQL utiles, les transactions et les conditions d'idempotence.
+818
 
-Détermine notamment si les tokens consommés par une réponse tronquée sont correctement comptabilisés et si une continuation utilise le budget réellement restant.
+Transport bridge, pool, timeouts, mapping erreurs
 
-Vérifie qu'un retry, une reprise ou un événement dupliqué n'entraîne pas un double comptage.
+GatewayController
 
-Les observations des bases doivent rester en lecture seule.
+api
 
-N'effectue aucune opération de déchiffrement non autorisée des contenus persistés.
+695
 
----
+27 endpoints REST/SSE
 
-PARTIE H — INVESTIGATION RUNTIME DES INCIDENTS
+MistralProvider
 
-27. Analyse des logs du 14 décembre 2026
+ai
 
-Analyse prioritairement les journaux disponibles du 14 décembre 2026, puis ceux de la journée d'exécution de cette investigation si elle est différente.
+—
 
-Recherche les sources autorisées :
+Provider API direct alternatif
 
-- "ods-extension.log".
-- "vibe-trace.log".
-- Journaux Gateway.
-- Sorties du bridge.
-- Journaux rotatifs.
-- Événements SQLite.
-- Rapports historiques pertinents.
+MistralStream
 
-Indique pour chaque source :
+ai
 
-- Période couverte.
-- Fuseau horaire.
-- Taille.
-- Rotation.
-- Interruptions.
-- Éléments absents.
-- Limites de corrélation.
+—
 
-Normalise la chronologie en UTC et indique l'heure locale correspondante.
+Streaming SSE fournisseur
 
-Ne compte pas plusieurs fois le même événement journalisé par différents composants.
+ModelProvider
 
----
+ai
 
-28. Reconstitution des jobs historiques
+—
 
-Recherche notamment les jobs suivants mentionnés dans les rapports :
+Interface provider
 
-Job "b27f5921"
+ModelBudget
 
-Parcours CODE_GENERATION.
+ai
 
-Le rapport indique deux réponses tronquées à 16 384 tokens, sans contenu final utile.
+—
 
-Job "9d177884"
+Budgets contexte/sortie
 
-Parcours SONAR_REMEDIATION.
+ModelSelection
 
-Le rapport indique plusieurs tours de lecture, suivis de deux réponses tronquées et d'un échec "MODEL_RESPONSE_TRUNCATED".
+ai
 
-Job "2be53be6"
+—
 
-Parcours SONAR_REMEDIATION.
+Sélection modèle
 
-Le rapport indique des troncatures, un appel "plan_update" complet, un appel "changes_propose" incomplet ignoré, puis un arrêt du bridge aboutissant à "DEPENDENCY_UNAVAILABLE".
+NativeToolRegistry
 
-Job "445a10f0"
+ai
 
-Parcours de remédiation supplémentaire observé en "WAITING_APPROVAL" dans l'inventaire.
+—
 
-Examine son évolution si les traces sont disponibles.
+13 outils natifs (IMPLEMENTATIONS:18–32)
 
-Vérifie les identifiants exacts et les états finaux.
+ToolCatalog
 
-Recherche également d'autres jobs présentant la même signature d'échec ainsi que des jobs réussis comparables.
+ai
 
-Les jobs réussis sont importants pour identifier les différences de configuration, de contexte et de stratégie de génération.
+—
 
----
+Schémas d'outils exposés
 
-29. Chronologie détaillée par appel LLM
+ManagedProviderRegistry, ManagedAgentRegistry, ManagedMcpRegistry
 
-Pour chaque job analysé, produis une ligne par appel LLM effectivement identifiable.
+ai
 
-Job| Tour| RequestId| Modèle| Thinking| Budget demandé| Budget effectif| Input tokens| Cached input| Completion tokens| Reasoning tokens| Contenu utile| Tool calls| Finish reason| Durée| Action suivante
+—
 
-Ajoute si disponible :
+Registres providers/agents/MCP
 
-- Temps de préparation du contexte.
-- Temps avant le premier fragment.
-- Temps jusqu'au premier contenu utile.
-- Temps de génération.
-- Temps d'agrégation.
-- Temps de persistance.
-- Temps de traitement de la réponse.
-- Temps d'attente avant continuation.
-- Temps d'exécution des outils.
-- Temps de retry.
+JobEvents
 
-Ne confonds pas un événement TOOL_ROUND avec un appel fournisseur distinct.
+ai
 
-Ne déduis pas la durée d'une phase si aucun événement ne permet de la délimiter.
+—
 
----
+SSE timeout 150 s, maximum 5 flux
 
-30. Analyse quantitative des performances
+RuntimeIntegrity
 
-Calcule, lorsque les données disponibles le permettent :
+ai
 
-- Consommation totale par job.
-- Consommation par tour.
-- Taux de cache fournisseur.
-- Tokens d'entrée non mis en cache.
-- Tokens de complétion.
-- Tokens de raisonnement.
-- Tokens de sortie visible.
-- Nombre de réponses sans résultat utile.
-- Nombre de troncatures.
-- Nombre de continuations.
-- Taux de récupération fonctionnelle.
-- Durée consommée par les appels échoués.
-- Durée consacrée aux continuations.
-- Nombre d'appels d'outils.
-- Nombre de lectures répétitives.
-- Nombre de propositions exploitables.
-- Nombre de propositions effectivement appliquées.
+—
 
-Vérifie la sémantique des compteurs retournés par le fournisseur avant de les additionner.
+Vérifications intégrité runtime
 
-Les tokens mis en cache peuvent constituer une sous-catégorie des tokens d'entrée.
+ErrorHandler
 
-Les tokens de raisonnement peuvent être inclus dans les tokens de complétion.
+api
 
-Ne réalise aucun double comptage.
+—
 
-Ne qualifie pas toute consommation de raisonnement de gaspillage. Distingue la consommation nécessaire au succès d'une tâche de la consommation associée à un échec sans progression observable.
+Mapping erreur métier/HTTP ; 500 générique sans journalisation aux lignes 59–72
 
-Indique les formules de chaque indicateur calculé.
+GatewayApplication
 
----
+racine
 
-31. Comparaison entre traitements réussis et échoués
+38
 
-Sélectionne les traitements historiques comparables disponibles.
+ODS_READY sur WebServerInitializedEvent avant ApplicationRunners
 
-Construis une matrice :
+Settings, ConfigurationValidator
 
-Critère| Traitements réussis| Traitements tronqués| Traitements bloqués
-Modèle| | | 
-Configuration de raisonnement| | | 
-Plafond de sortie| | | 
-Taille du contexte| | | 
-Nombre de tours| | | 
-Nombre de fichiers| | | 
-Taille des résultats d'outils| | | 
-Type d'opérations| | | 
-Compaction| | | 
-Cache| | | 
-Continuations| | | 
-Résultat fonctionnel| | | 
-Durée| | | 
+racine
 
-Distingue les différences mesurées des différences supposées.
+—
 
-Ne considère pas deux jobs comme directement comparables s'ils utilisent des modèles, projets, tâches ou configurations substantiellement différents.
+Configuration et validation démarrage
 
-Aucun nouveau benchmark avec Mistral Vibe n'est obligatoire.
+ContentCipher
 
----
+data
 
-PARTIE I — CONTRATS ET TESTS EXISTANTS
+—
 
-32. Inventaire des tests liés à C01
+AES-256-GCM avec AAD (gcm1:)
 
-Recherche tous les tests existants concernant :
+H2ToSqliteMigrator
 
-- ModelBudget.
-- ModelSelection.
-- Construction des requêtes.
-- Propagation de thinking.
-- Mapping du raisonnement.
-- Traduction des paramètres dans le bridge.
-- "openai_payload".
-- Gestion des tokens.
-- Troncature de texte.
-- Troncature d'appels d'outils.
-- Récupération sélective.
-- Continuation.
-- Compaction.
-- Détection des boucles.
-- Completion Guard.
-- Quotas.
-- Persistance.
-- Reprise.
-- Timeouts.
-- Mort du bridge.
+data
 
-Pour chaque test :
+—
 
-- Fichier.
-- Classe.
-- Méthode.
-- Scénario.
-- Données d'entrée.
-- Assertions.
-- Composant réellement testé.
-- Dépendances simulées.
-- Niveau de test.
-- Preuve de réussite historique.
-- Limites de couverture.
+Migration H2/SQLite, 12 tables
 
-Identifie notamment si un test vérifie réellement la transmission du paramètre de raisonnement jusqu'au payload HTTP ou s'il vérifie uniquement la configuration interne Java.
+MigrationGuardFilter, FlywayDialectConfiguration
 
-Identifie si les tests démontrent qu'une continuation produit un résultat exploitable, ou seulement qu'elle est déclenchée.
+data
 
-N'ajoute et ne modifie aucun test pendant cette mission.
+—
 
-Les tests isolés, non intrusifs et autorisés peuvent être rejoués uniquement si cela ne modifie pas les données ni les processus utilisateur.
+Garde migration, dialecte SQLite
 
-Sépare les tests rejoués des tests seulement inspectés.
+LocalSessionFilter, SecurityConfiguration
 
----
+auth
 
-33. Vérifications manquantes
+—
 
-Dresse la liste des vérifications nécessaires mais actuellement impossibles.
+Session locale et Spring Security
 
-Pour chacune, précise :
+PolicyService
 
-- Question technique à résoudre.
-- Pourquoi la preuve actuelle est insuffisante.
-- Composant concerné.
-- Donnée nécessaire.
-- Accès nécessaire.
-- Méthode de vérification envisageable.
-- Caractère intrusif ou non.
-- Autorisation éventuellement nécessaire.
-- Impact sur la possibilité de conclure.
+policy
 
-Exemples de preuves potentiellement manquantes :
+—
 
-- Payload HTTP final réellement transmis.
-- Configuration effective du déploiement LiteLLM.
-- Paramètres réellement reçus par le modèle.
-- Capacité maximale de sortie du modèle déployé.
-- Sémantique des reasoning tokens.
-- Trace exacte d'une continuation.
-- Exception interne du bridge.
-- Valeur effective d'un budget après troncature.
+Politique signée, snapshot 60 s, watermark
 
-Ne réalise pas une action interdite pour obtenir une preuve manquante.
+HarnessProvisioner
 
----
+harness
 
-PARTIE J — CONSOLIDATION DES CAUSES
+356
 
-34. Arbre causal
+Provisionnement harnais
 
-Produis un arbre causal distinguant :
+HarnessMonitor
 
-- Symptômes.
-- Causes racines confirmées.
-- Causes intermédiaires.
-- Facteurs aggravants.
-- Conséquences fonctionnelles.
-- Conséquences sur les performances.
-- Hypothèses encore ouvertes.
+harness
 
-Représente notamment les interactions entre :
+—
 
-- Configuration du déploiement.
-- Plafond signé.
-- Capacité réelle du modèle.
-- Calcul de ModelBudget.
-- Construction de la requête Java.
-- Transformation Python.
-- SDK Vibe.
-- LiteLLM.
-- Raisonnement.
-- Consommation des tokens.
-- Troncature.
-- Continuation.
-- Génération incrémentale.
-- Épuisement du budget.
-- Échec fonctionnel.
+Surveillance 60 s (126–129)
 
-Pour chaque lien causal, indique son niveau de preuve.
+HarnessStore
 
-Ne représente pas une hypothèse sous la forme d'un lien causal confirmé.
+harness
 
----
+—
 
-35. Verdict factuel par hypothèse
+Stockage, revérification à chaque lecture
 
-Produis une matrice exhaustive :
+SessionSecurity
 
-Hypothèse| Description| Preuves favorables| Preuves contradictoires| Informations manquantes| Qualification finale
+harness
 
-Utilise les verdicts :
+—
 
-- CONFIRMÉE.
-- PROBABLE.
-- NON CONFIRMÉE.
-- CONTREDITE.
-- NON VÉRIFIABLE.
+Machine à 8 états de session
 
-Vérifie particulièrement les affirmations suivantes :
+ScanService, LocalAnalysisService, LocalScanner
 
-1. Le plafond de sortie est effectivement limité par "ODS_REQUESTED_OUTPUT_TOKENS".
-2. Le plafond de 81 920 est réellement supporté par le modèle déployé.
-3. "thinking=off" est réellement transmis jusqu'au backend.
-4. Le bridge supprime ou transforme le paramètre.
-5. Le SDK modifie le payload.
-6. LiteLLM ignore le paramètre.
-7. Le modèle ne supporte pas le paramètre.
-8. Le raisonnement consomme le budget de complétion.
-9. La continuation réutilise les mêmes conditions d'échec.
-10. La génération incrémentale est insuffisamment exploitée.
-11. Une limite fixe empêche une adaptation réellement dynamique.
-12. La compaction contribue au problème.
-13. Les résultats d'outils contribuent au problème.
-14. Les réservations de tokens réduisent incorrectement le budget restant.
-15. Les troncatures contribuent directement à la mort du bridge.
+integration
 
-Aucune de ces affirmations ne doit être présumée vraie avant investigation.
+—
 
----
+Analyses locales, sorties scanner DISCARD (LocalScanner:68)
 
-36. Informations nécessaires à l'arbitrage ultérieur de C01
+GitLabClient, XrayGraph, RemoteHttp
 
-À la fin de l'investigation, fournis un tableau de synthèse permettant à un architecte d'arbitrer ultérieurement entre plusieurs orientations.
+integration
 
-Pour chaque problème identifié :
+—
 
-- Mécanisme actuel.
-- Composant responsable.
-- Méthodes concernées.
-- Paramètres concernés.
-- Cause confirmée ou non.
-- Impact.
-- Contraintes de gouvernance.
-- Dépendances techniques.
-- Risques d'une modification future.
-- Tests existants.
-- Preuves encore nécessaires.
+Intégrations distantes
 
-Ne sélectionne aucune solution.
+Le rapport indique que DTO et quotas complètent le module. La liste visible couvre les noms ci-dessus ; elle ne permet pas de confirmer tous les 37 fichiers individuellement si les noms supplémentaires ne sont pas lisibles. Voir également §38.1.
 
-Ne propose pas de nouvelle architecture.
+9. Fiches des classes Java principales
 
-Ne recommande pas arbitrairement :
+9.1 AiService (ods-gateway, 1630 lignes)
 
-- D'augmenter systématiquement le plafond à 81 920.
-- De désactiver systématiquement le raisonnement.
-- De remplacer le SDK Vibe.
-- De supprimer SQLite.
-- De supprimer des instructions signées.
-- D'augmenter les retries.
-- De supprimer la compaction.
-- De contourner les quotas.
-- De modifier les politiques.
+Responsabilité : orchestration du job IA, création de tours, construction des requêtes, outils natifs, troncatures, continuations, compaction et completion guard. Dépendances annoncées : Store, VibeProvider, ModelBudget, NativeToolRegistry, ToolCatalog, PromptCatalog et gouvernance. Pas de champ mutable partagé par requête selon la fiche ; état porté par la base. Un job par thread worker ; transitions via Store et claims gardés/fencing.
 
-L'investigation doit fournir les éléments nécessaires à l'arbitrage, pas prendre les décisions à la place de l'architecte.
+L796–799 et L1321–1360 : détection de boucle/improductivité.
 
----
+L872–899 : traitement de finish_reason=length.
 
-PARTIE K — LIVRABLE FINAL
+L906–929 : récupération d'appels complets, appels brisés sautés.
 
-37. Structure obligatoire de investigation-c01.md
+L985–1018 : completion guard (PLAN_COMPLETION_GUARD).
 
-Le rapport doit contenir au minimum les sections suivantes :
+L1430–1508 : compaction (CONTEXT_COMPACTED, CONTEXT_SUMMARY_TRUNCATED).
 
-1. Résumé exécutif factuel.
-2. Périmètre et méthode.
-3. Environnement et versions.
-4. Identification des artefacts étudiés.
-5. Rappel des anomalies AUD-FONC-01 et AUD-PERF-01.
-6. Architecture réelle de la chaîne LLM.
-7. Inventaire exhaustif de ModelBudget.
-8. Formules exactes de calcul des budgets.
-9. Inventaire exhaustif de ModelSelection.
-10. Résolution des modèles et capacités.
-11. Inventaire des méthodes de AiService.
-12. Construction exacte des requêtes.
-13. Inventaire de VibeProvider.
-14. Contrat complet Java/Python.
-15. Inventaire des providers alternatifs.
-16. Inventaire des fonctions de vibe_bridge.py.
-17. Analyse détaillée de openai_payload.
-18. Analyse du SDK Vibe.
-19. Configuration gateway.env.
-20. Configuration deployment.json et résolution Spring.
-21. Ressources ai-harness-config pertinentes.
-22. Ressources ai-policies pertinentes.
-23. Matrice de propagation des paramètres.
-24. Payloads réellement observés ou reconstruits.
-25. Capacités vérifiables des modèles.
-26. Détection des troncatures.
-27. Stratégie actuelle de récupération.
-28. Comparaison des requêtes avant et après continuation.
-29. Génération incrémentale et contrats d'outils.
-30. Limites, compteurs et Completion Guard.
-31. Construction du contexte.
-32. Compaction et cache.
-33. Persistance des budgets et réponses dans SQLite.
-34. Analyse chronologique des logs.
-35. Reconstitution des jobs historiques.
-36. Statistiques par appel LLM.
-37. Analyse de consommation des tokens et latences.
-38. Comparaison traitements réussis/échoués.
-39. Interaction avec les erreurs du bridge.
-40. Inventaire des tests existants.
-41. Registre des preuves.
-42. Arbre causal.
-43. Verdict par hypothèse.
-44. Vérifications manquantes.
-45. Informations nécessaires à l'arbitrage C01.
-46. Contrôle de complétude.
-47. Conclusion factuelle non tranchante.
+Effets : écritures llm_responses, progress_events, job, read_registry, reservation, audits ; appels VibeProvider et outils moteur.
 
-Le rapport doit contenir des diagrammes Mermaid représentant :
+Tests : suite Maven 179 PASS lors de l'audit de référence, non rejouée ici.
 
-- La chaîne de résolution des budgets.
-- La propagation des paramètres.
-- La construction d'une requête.
-- Le transport Java/Python/Vibe/LiteLLM.
-- Le traitement d'une réponse.
-- Le cycle de récupération d'une troncature.
-- Les interactions entre budgets, persistance et continuation.
-- L'arbre causal des anomalies.
+9.2 Store (897 lignes)
 
----
+Accès SQLite, transactions, claims, quotas, réconciliation et maintenance. guardedClaim L206–266 : claim avec fencing ; completeTurn L362–407 : finalisation transactionnelle ; réservations L691–804 ; reconcile L810–850 ; maintenance @Scheduled L642–658 (expiration leases). Payloads llm_responses et job.result chiffrés AES-256-GCM, préfixe gcm1: constaté.
+
+9.3 VibeProvider (818 lignes)
+
+Dialogue avec bridge Python persistant, pool réutilisé et mapping erreurs. L662–668 : fin stdout sans ligne finale (finalLine == null), destroy(), code de sortie et frame synthétique VIBE_REQUEST_FAILED. L773–815 : mapping ; défaut L810–814 → DEPENDENCY_UNAVAILABLE, message générique « Appel Vibe échoué ; vérifier la connexion et la configuration administrée ». L788–789 : exitCode en DEBUG uniquement. stderr non capturé selon le rapport. Voir AUD-DEP-01.
+
+9.4 GatewayController (695 lignes)
+
+27 endpoints REST et SSE. Contrôles SecurityConfiguration, LocalSessionFilter, audits AGENT_RUN/CHAT ALLOW avant exécution.
+
+9.5 WorkspaceTools (771 lignes)
+
+Lecture complète/partielle, SHA-256, recherche, propositions CREATE/EDIT/REPLACE/DELETE, application, restauration, processus, Git allowlists. PathGuard.resolve utilise toRealPath. Traversées testées, symlink réel non testé. Lecture associée à readRef/empreinte dans read_registry, modification avec preuve valide. La distinction précise entre SHA et référence opaque doit être vérifiée dans le code réel : le rapport utilise parfois une notation abrégée.
+
+9.6 EngineMain (234 lignes)
+
+Dispatch JSON-RPC stdin/stdout, environ 20 méthodes (fichiers, recherche, Git, processus, diagnostics, catalogues). Lancé par extension à la demande ; une requête/une réponse JSON par ligne. Timeouts extension 30 s / 900 s.
+
+10. Inventaire des méthodes Java et mécanismes approfondis
+
+10.1 Méthode d'inventaire
+
+Le rapport annonce un inventaire exhaustif en §38 sous forme classe/méthode/lignes/rôle pour les mécanismes D01–D13, méthodes triviales comptabilisées sans fiche individuelle. Limite de la reconstitution : les photos du §38 montrent les fichiers et 34 preuves, pas une liste exhaustive des signatures de toutes les méthodes. Aucun appelant par réflexion/annotation ne doit être considéré absent sans preuve.
+
+10.2 Chaîne tour LLM (AiService)
+
+GatewayController POST /turns → Store.completeTurn / claim → worker → AiService : contexte (fenêtre récente + registre) → ModelBudget → VibeProvider → réponse → détection troncature ou récupération appels → NativeToolRegistry → IPC moteur → Store → tour suivant ou terminaison (completion guard).
+
+10.3 Chaîne troncature et récupération (D07)
+
+finish_reason=length, contenu vide, reasoning non vide (AUD-FONC-01).
+
+AiService L872–899 qualifie, audit MODEL_TRUNCATION_RECOVERY ou continuation selon cas.
+
+L906–929 : appels JSON incomplets identifiés et sautés ; changes_propose coupé jamais appliqué (jobs 9d177884, 2be53be6).
+
+Continuation bornée, audits MODEL_CONTINUATION, pas de boucle infinie observée.
+
+Sans production utile : MODEL_RESPONSE_TRUNCATED, aucun effet écrit.
+
+10.4 Compaction
+
+AiService L1430–1508 : déclenchement près du budget ; audit PROMPT_CACHE_LOW (22 occurrences dans première base) ; résumé LLM, validation (CONTEXT_SUMMARY_TRUNCATED 1 fois), CONTEXT_COMPACTED 3 fois, préservation des preuves read_registry et content_available. Pas de compaction récursive du résumé selon rapport.
+
+10.5 Registre de lecture / anti-relecture
+
+files_read moteur → SHA-256 → référence retournée au modèle → read_registry (ref, sha256, range_start/end, content_available, provenance TOOL_RESULT, VALID/SUPERSEDED). Modification exige baseHash correspondant ; relecture évitée si contenu disponible et inchangé. SUPERSEDED constaté 8 fois dans première base, 3 fois dans base active du soir.
+
+10.6 Persistance et concurrence
+
+Store.guardedClaim L206–266, owner_instance + claim_generation, lease_until renouvelé par heartbeat. Maintenance L642–658 expire leases ; reconcile L810–850, audit JOB_RESUME_RECONCILED (1 occurrence dans la troisième base).
+
+10.7 Smart Resume
+
+POST resume:true par utilisateur → Store.reconcile → audit JOB_RESUME_RECONCILED → reprise depuis dernière réponse persistée avant effet. Job 349de5fb repris 18:45:39 UTC, SUCCEEDED 18:47:21. La section source attribue ce mécanisme à D05, alors que le cadrage d'origine le rattache principalement à D03 ; ne pas corriger silencieusement les références historiques.
+
+10.8 Transport Vibe
+
+VibeProvider → JSON stdin → dispatch 5 actions → SDK mistral-vibe → proxy LiteLLM → streaming lignes JSON stdout → parse VibeProvider / MistralStream / AiService. Mort du bridge : VIBE_REQUEST_FAILED puis DEPENDENCY_UNAVAILABLE.
+
+10.9 SSE et polling
+
+JobEvents flux /jobs/{id}/events selon notation de cette section, timeout 150 s, max 5 flux. view.ts:934–960 polling adaptatif 250 ms → 1 s, borne 900 s. 162 + 62 erreurs AuthorizationDeniedException sur dispatch ASYNC ; SecurityContext non propagé selon rapport, réponse déjà committed. Polling compense. La route exacte doit être rapprochée du tableau REST §15 (/ai/agents/{id}/events).
+
+10.10 Sécurité Spring
+
+SecurityConfiguration + LocalSessionFilter, session locale ; MigrationGuardFilter bloque pendant migration (MIGRATION_PENDING). Audits AGENT_RUN ALLOW et SESSION SUSPENDED enregistrés par gouvernance.
+
+10.11 Analyses et intégrations
+
+Sonar : ScanService → LocalScanner / local_analysis.py (DEVNULL L29/L123) → résultat chiffré ; échec LOCAL_SONAR en 16 s sans diagnostic.
+
+Xray : XrayGraph → XRAY_REMEDIATION, 97 ALLOW dans première base.
+
+GitLab : GitLabClient et mrReview.ts.
+
+SBOM : LOCAL_SBOM, bom.cdx.json (104 960 octets constatés selon rapport), jobs réussis.
+
+11. Inventaire du code Python
+
+36 fichiers Python annoncés, hors .artifacts/ (environ 370 000 fichiers d'artefacts historiques exclus des décomptes). Qualification PROUVÉ_CODE selon l'auteur.
+
+11.1 Fichiers applicatifs et runtime
+
+Fichier
+
+Lignes
+
+Responsabilité
+
+Lancement
+
+scripts/vibe_bridge.py
+
+2229
+
+Bridge LLM, mode persistant, dispatch 5 actions, SDK mistral-vibe
+
+Gateway / VibeProvider, stdin/stdout
+
+tools/runtime_bundle.py
+
+—
+
+Runtime embarqué, VIBE_VERSION 3.0.3 L15, deployment.json L158–161
+
+Build et import par bridge selon rapport
+
+scripts/vault_secrets.py
+
+175
+
+Récupération des secrets
+
+Bridge/scripts
+
+scripts/local_analysis.py
+
+262
+
+Analyses locales, Sonar, sorties DEVNULL L29/L123
+
+Gateway, jobs LOCAL_*
+
+scripts/start_gateway.py
+
+—
+
+Lancement alternatif Gateway hors extension
+
+Manuel/scripts
+
+11.2 Scripts de build et vérification
+
+Fichier
+
+Rôle
+
+Observation
+
+tools/build.py (297 lignes)
+
+Build VSIX, verify_vsix L121–144
+
+Flag DEBUG figé ; test_delivery désactivé L182/L229
+
+tools/provision.py
+
+Provisionnement environnement
+
+—
+
+tools/check_harness.py
+
+Vérification harnais
+
+BUNDLE="A_externaliser", vérification incomplète sans dépôt/bundle
+
+11.3 Dossier mecanique/
+
+Contient copie locale de ai-project-policy.json et signature ; pas de VSIX selon vérification rapportée. Entrée de gouvernance locale.
+
+11.4 Fonctions clés de vibe_bridge.py
+
+Fonction / bloc
+
+Lignes
+
+Rôle
+
+dispatch
+
+1957–1993
+
+5 actions, complétion, santé, arrêt et actions auxiliaires
+
+openai_payload
+
+616–624
+
+Supprime temperature, renomme max_tokens en max_completion_tokens, force reasoning_effort="none" pour modèles gpt-6* selon le rapport
+
+Paramètres modèle
+
+1767–1770 ; 1803
+
+max_tokens, défaut temperature=0.2
+
+error_code
+
+2082–2110
+
+Normalisation erreurs fournisseur
+
+Boucle persistante
+
+2180–2228
+
+Serveur stdin/stdout, une ligne = requête
+
+Retries
+
+—
+
+429, jusqu'à 2 retries
+
+Les signatures exactes et noms de toutes les fonctions ne figurent pas dans les captures ; le présent fichier ne les extrapole pas.
+
+12. Bridge Python Vibe — analyse approfondie
+
+12.1 Démarrage et cycle de vie
+
+VibeProvider lance python vibe_bridge.py en processus enfant, environnement de déploiement transmis. Mode persistant (L2180–2228). Pool géré côté Gateway, réutilisation entre requêtes ; arrêt Gateway doit entraîner arrêt bridge. Mort inattendue : fin stdout sans ligne finale, VIBE_REQUEST_FAILED puis DEPENDENCY_UNAVAILABLE, code de sortie observable en DEBUG seul, stderr non capturé selon le rapport.
+
+12.2 Protocole Java/Python
+
+stdin/stdout, JSON UTF-8 délimité par lignes.
+
+dispatch 5 actions (L1957–1993) : complétion, santé, arrêt et deux actions auxiliaires décrites comme annulation et statut ; noms littéraux complets non fournis dans les captures.
+
+Streaming par fragments/lignes JSON, marqueur final de statut ; agrégation côté VibeProvider/MistralStream.
+
+Pas de limite explicite du protocole par ligne relevée, taille maximale NON_VÉRIFIABLE.
+
+Timeouts côté VibeProvider ; retries 429 côté bridge (≤2).
+
+Action dédiée à l'annulation ; processus mort est le cas dégénéré constaté.
+
+12.3 Mode persistant et pool
+
+Le rapport décrit un processus persistant par Gateway et des requêtes sérialisées sur stdin. Un pool existe côté Gateway ; sa capacité exacte et son comportement sous concurrence ne sont pas établis. bridge-persistent:false dans application.yml est indiqué comme défaut ; déploiement actif en mode persistant. Chemin non persistant non observé.
+
+12.4 Frontière Vibe : transport seul ou orchestration ?
+
+Selon lecture du code : SDK mistral-vibe 3.0.3 assure authentification, HTTP et streaming fournisseur. Boucle de tours, outils natifs, plan, budgets, compaction, retries de troncature sont côté Java (AiService). Vibe ne connaît pas les outils natifs/registre de lectures/plan en tant qu'orchestrateur. Le bridge traduit certains paramètres (openai_payload) et normalise les erreurs/retries 429. Ce point de traduction est central pour AUD-FONC-01/AUD-PERF-01. Aucun mécanisme natif Vibe d'orchestration n'est observé dans le chemin décrit.
+
+13. Extension VS Code — inventaire TypeScript
+
+16 fichiers TS vscode-extension/src, 6 ressources media, 13 fichiers .cjs de test/outillage annoncés.
+
+13.1 Manifeste package.json
+
+Élément
+
+Valeur
+
+Nom
+
+organisation-development-standard
+
+Version
+
+0.0.1-SNAPSHOT
+
+Activation
+
+onView:ods.workspace
+
+Commandes
+
+3 commandes enregistrées
+
+Vue
+
+1 conteneur WebView
+
+engines.vscode
+
+^1.95.0
+
+Dépendances runtime
+
+Aucune (selon manifeste)
+
+Build
+
+Compilation TS, VSIX par tools/build.py
+
+13.2 Fichiers sources
+
+Fichier
+
+Lignes
+
+Responsabilité / repères
+
+extension.ts
+
+48
+
+Activation, commandes, WebView, dispose, managed.ts
+
+managed.ts
+
+326
+
+Cycle Gateway, dossier sha256(profileId + NUL + URI) L196–200, JDBC L213–217, attente ODS_READY L296–301, arrêt taskkill L309–325
+
+gateway.ts
+
+155
+
+Client HTTP request() L72–111, timeout 150 s, non-OK L106–107 sans debugLog
+
+engine.ts
+
+142
+
+IPC JSON-RPC moteur, 30 s/900 s
+
+view.ts
+
+2555
+
+Contrôleur WebView ; runChat L704–932 (max 50 pas), waitJob L934–960, tool L1133–1487
+
+review.ts, reviewView.ts
+
+—
+
+Revue globale/individuelle, unifiée/côte à côte, acceptation/rejet
+
+policy.ts
+
+—
+
+Politique extension, fail-closed L50–86
+
+presentation.ts
+
+—
+
+5 onglets L34–40
+
+protocol.ts
+
+—
+
+30 types de messages autorisés
+
+debug.ts
+
+—
+
+DEBUG conditionnel, sanitize L45–54
+
+vault.ts
+
+—
+
+6 variables de chiffrement NATUR_VARIABLES L17–24 (nom à vérifier sur original)
+
+diff.ts, correction.ts, correctionPdf.ts, mrReview.ts
+
+—
+
+Diff, correction, PDF et revue MR
+
+13.3 Cycle de vie
+
+Activation à l'ouverture de la vue ; extension.ts enregistre commandes. Premier besoin Gateway : managed.ts calcule le dossier, lance Java Spring Boot avec cwd correspondant, attend ODS_READY, expose URL locale éphémère. Le moteur Java est lancé à la demande via engine.ts. Désactivation/rechargement : dispose et taskkill, arrêt non déterministe constaté (AUD-PROC-01).
+
+13.4 Tests
+
+Le rapport cite 9 fichiers de tests totalisant environ 104 tests (correction 4, features 35, managed 6, policy 3, protocol 5, review 11, ui.spec 23, vault 4, view 13 ; décompte reproduit tel qu'indiqué). Audit de référence : 104 Node PASS et 32 Playwright PASS. Le rapport d'inventaire ne les a pas rejoués.
+
+14. Interfaces graphiques — cartographie complète
+
+14.1 Onglets
+
+Starter, AI (chat), Quality, Security, Git (presentation.ts:34–40), plus revue transversale. Aucun sixième onglet détecté selon rapport.
+
+14.2 Fiche par onglet
+
+Onglet
+
+Fichiers
+
+Contenu et actions
+
+Starter
+
+view.ts, media/view.js, StarterService
+
+Formulaire/options de génération, lancement et progression
+
+AI
+
+view.ts:704–932, media/chat.js
+
+Modèle/mode/tâche, streaming, outils, résultats, plan épinglé, animations ; autorisations, révocation, annulation et reprise
+
+Quality
+
+view.ts, LOCAL_SONAR / SONAR_REMEDIATION / LOCAL_VALIDATE
+
+Scan, affichage issues, remédiation
+
+Security
+
+view.ts, LOCAL_XRAY / XRAY_REMEDIATION / LOCAL_SBOM
+
+Analyse sécurité, SBOM, scan, remédiation et validation
+
+Git
+
+view.ts, mrReview.ts
+
+Statut, MR, actions Git encadrées
+
+Revue
+
+review.ts, reviewView.ts, media/review.js, diff.ts
+
+Diff global/individuel, unifié/côte à côte, acceptation/rejet, historique des lots, diff cumulé, application atomique
+
+14.3 Chaîne utilisateur → résultat
+
+Saisie → bouton chat.js → postMessage validé protocol.ts → view.ts/runChat → gateway.ts POST /api/v1/ai/agents/run → audit/création job 202 → waitJob (SSE/polling) → affichage → WAITING_APPROVAL le cas échéant → revue → application autorisée → SUCCEEDED/FAILED.
+
+14.4 Comportements observés
+
+Polling 250 ms → 1 s compense SSE dégradé. AUD-ERR-01 : échec d'appel interrompt attente côté UI alors que job non terminal côté Gateway ; reprise possible. Après annulation, aucun effet écrit au-delà du dernier point persisté selon le rapport (limite : scénarios observés). Après rechargement, Smart Resume disponible mais jobs d'une base historique différente invisibles. Qualification hôte VS Code BLOQUÉE : journaux et Playwright ne remplacent pas observation GUI réelle.
+
+PARTIE B — CONTRATS, CONFIGURATION ET GOUVERNANCE
+
+15. APIs de la Gateway — endpoints REST et SSE
+
+GatewayController 695 lignes, 27 endpoints annoncés. Les captures regroupent plusieurs routes par famille, sans fournir 27 signatures littérales. Préfixe /api/v1.
+
+15.1 Table des routes visibles
+
+Méthode
+
+Route
+
+Rôle
+
+Retour annoncé
+
+POST
+
+/ai/agents/run
+
+Création job agent (CODE_GENERATION, SONAR_REMEDIATION, XRAY_REMEDIATION…)
+
+202 + jobId
+
+GET
+
+/ai/agents/{id}
+
+État job
+
+200 JSON
+
+POST
+
+/ai/agents/{id}/turns
+
+Soumission d'un tour (stacks, resume)
+
+202
+
+POST
+
+/ai/agents/{id}/tool-results
+
+Résultat d'outil, persistance, déclenchement suite
+
+202
+
+GET
+
+/ai/agents/{id}/events
+
+SSE progression
+
+SSE 150 s
+
+POST
+
+/ai/agents/{id}/cancel
+
+Annulation
+
+200
+
+POST
+
+/ai/agents/{id}/resume
+
+Smart Resume
+
+202
+
+POST
+
+/ai/chat/run
+
+Job CHAT
+
+202
+
+GET
+
+/ai/chat/{id}
+
+État chat
+
+200
+
+GET
+
+/ai/models
+
+Catalogue modèles
+
+200
+
+GET
+
+/ai/policy
+
+Politique effective
+
+200
+
+GET
+
+/ai/harness/*
+
+Prompts, skills, agents, tasks
+
+200
+
+POST/GET
+
+/quality/*, /security/*, /git/*
+
+Familles 13–20 : scans, remédiations, validations, Xray, SBOM, Git
+
+202/200
+
+POST/GET
+
+/starter/*, /settings/*, /health, /metrics
+
+Familles 21–26
+
+200
+
+GET
+
+SSE divers
+
+Notifications globales (27)
+
+SSE
+
+15.2 Contrats représentatifs anonymisés
+
+Les exemples sont représentatifs, non des schémas exhaustifs.
+
+POST /api/v1/ai/agents/run
+{"kind":"CODE_GENERATION","prompt":"<demande>","model":"<alias>","mode":"<mode>","task":"<tâche>"}
+202 {"jobId":"<uuid>","status":"QUEUED"}
+
+POST /api/v1/ai/agents/{id}/tool-results
+{"turnId":"<uuid>","toolCallId":"<id>","name":"files_read","result":{"readRef":"<sha256-ref>","content":"..."}}
+202 {"status":"ACCEPTED","nextTurnScheduled":true}
+
+Erreurs : ErrorHandler traduit codes métier en HTTP (DEPENDENCY_UNAVAILABLE → 503 L37, MIGRATION_PENDING, MODEL_RESPONSE_TRUNCATED…). Exception non métier → HTTP 500 INTERNAL_ERROR, correlationId UUID aléatoire, retryable=false, sans journalisation exception L59–72. Extension : gateway.ts L106–107 remonte non-OK à appelant sans debugLog. CorrelationId réponse non persisté ; audit.correlation concerne les décisions de gouvernance. Idempotence : job.request_key + payload_hash, unicité (subject, project_id, kind, request_key), tool-results par toolCallId selon rapport.
+
+15.3 Sessions, conversations, jobs, tours
+
+Job QUEUED → RUNNING → WAITING_APPROVAL / SUCCEEDED / FAILED / CANCELLED / EXPIRED selon transitions. POST turns ; réponse dans llm_responses RECEIVED → PROCESSED. POST tool-results puis tour suivant. SSE et progress_events (TOOL_RESULT, TOOL_ROUND, PLAN_STEP). conversation : payload, revision, expiration ; seulement 1 ligne active constatée dans la troisième base, 0 dans les autres.
+
+16. Communications IPC
+
+Protocole
+
+Transport / format
+
+Corrélation
+
+Timeout / streaming
+
+Erreurs
+
+WebView ↔ Extension Host
+
+postMessage JSON, 30 types autorisés
+
+ID message
+
+progression UI
+
+types dédiés
+
+Extension ↔ Gateway
+
+HTTP localhost port éphémère + SSE, JSON REST
+
+jobId, correlationId erreurs
+
+HTTP 150 s, SSE 150 s, polling 250 ms→1 s
+
+métier, 500 génériques
+
+Extension ↔ moteur
+
+stdin/stdout JSON-RPC lignes
+
+ID RPC
+
+30 s / 900 s, réponse unique
+
+IPC
+
+Gateway ↔ bridge
+
+stdin/stdout JSON lignes, 5 actions
+
+ID requête
+
+timeout VibeProvider, retries 429≤2, fragments
+
+VIBE_REQUEST_FAILED, annulation dédiée
+
+Bridge ↔ Vibe SDK ↔ LLM
+
+HTTPS SDK 3.0.3, JSON fournisseur
+
+ID SDK
+
+streaming SSE fournisseur
+
+error_code L2082–2110
+
+Harnais ↔ MCP
+
+JSON-RPC MCP
+
+ID MCP
+
+non observé
+
+non observé
+
+Tests protocol, UI, Node et Maven cités par le rapport. Pas de contrats exhaustifs de toutes les communications dans les photos.
+
+17. Fichiers de configuration
+
+Fichier / source
+
+Présence
+
+Rôle
+
+gateway.env
+
+Jamais commité selon rapport ; gateway.env.example seul dans dépôt
+
+Template variables
+
+deployment.json
+
+Généré packaging L158–161 runtime_bundle.py, embarqué
+
+Configuration administrée et env Gateway
+
+application.yml
+
+ods-gateway, 86 lignes
+
+Défauts des clés ods.*
+
+Profils Spring
+
+application.yml
+
+Transport/API, persistance
+
+pom.xml
+
+racine + modules
+
+Versions Maven/Boot/SQLite/H2
+
+package.json, tsconfig
+
+présents
+
+Build extension
+
+globalStorage
+
+runtime
+
+Bases et journaux
+
+Config LLM
+
+env deployment + ModelSelection
+
+Fournisseur, modèle, plafonds
+
+Bridge
+
+runtime_bundle.py
+
+Vibe 3.0.3
+
+Quotas
+
+quota, subject_quota, provider_quota + Store L691–804
+
+Plafonds mensuels
+
+Persistance
+
+application.yml, managed.ts L213–217
+
+JDBC SQLite actif
+
+Sécurité
+
+SecurityConfiguration, LocalSessionFilter, MigrationGuardFilter
+
+Session locale, migration
+
+Journaux
+
+debug.ts, ODS_DEBUG
+
+DEBUG/NORMAL
+
+Flag DEBUG
+
+tools/build.py L121–144
+
+Figé au build
+
+18. gateway.env — inventaire des variables
+
+Aucun gateway.env réel dans le dépôt étudié. Variables effectives issues de deployment.json et injectées au lancement. Liste visible :
+
+Variable / famille
+
+Type
+
+Obligatoire
+
+Valeur / rôle
+
+Lecteur
+
+ODS_REQUESTED_OUTPUT_TOKENS
+
+entier
+
+déploiement
+
+16384 déployé ; défaut 81920
+
+ModelBudget, application.yml:62
+
+ODS_SESSION_VERIFY_WAIT_MS
+
+entier
+
+non
+
+3000 déployé
+
+HarnessMonitor
+
+Variable d'authentification Vault
+
+secret
+
+oui
+
+non reproduite
+
+vault_secrets.py
+
+6 variables de chiffrement
+
+secrets
+
+oui
+
+non reproduites
+
+vault.ts:17–24, ContentCipher
+
+Variables LLM (endpoint, clé API, modèle)
+
+URI/secret
+
+oui
+
+masquées
+
+bridge, ModelSelection
+
+ODS_DEBUG / ODS_DEBUG_ENV
+
+booléens
+
+non
+
+diagnostics DEBUG
+
+Gateway
+
+harness-scan-seconds
+
+entier
+
+non
+
+cycle défaut 60 s
+
+HarnessMonitor:126–129
+
+ConfigurationValidator au démarrage. La liste exhaustive des noms de variables de gateway.env.example et de deployment.json n'est pas reproduite dans les captures ; l'inventaire les regroupe par familles. Ne pas considérer cette table comme suffisante pour construire le produit sans les fichiers autorisés originaux.
+
+19. Résolution effective de la configuration
+
+Ordre décrit : paramètres figés au build (DEBUG, deployment.json), env du processus issu de deployment.json, propriétés Spring/défauts du code, paramètres de tâche/politique signée, choix utilisateur. Ce descriptif n'est pas un algorithme général de priorité ; la résolution du plafond est un minimum, voir §26.
+
+Élément
+
+Documenté / code
+
+Déploiement / artefact
+
+Effet observé / transmission
+
+Cap sortie
+
+Politique 81920, défaut application.yml:62 81920
+
+ODS_REQUESTED_OUTPUT_TOKENS=16384
+
+Troncatures à 16384 ; propagation du cap inférée par effet et traduction de payload
+
+thinking
+
+off possible selon politique ; MODEL_CONFIG thinking=off journalisé
+
+non établi
+
+reasoning_content non vide ; transmission réelle au-delà du bridge NON_VÉRIFIABLE ; openai_payload force reasoning_effort none pour gpt-6* selon rapport
+
+temperature
+
+0.2 bridge L1803
+
+—
+
+supprimée pour cibles OpenAI-like
+
+max_tokens
+
+bridge L1767–1770
+
+—
+
+renommé max_completion_tokens
+
+Budget contexte
+
+ModelBudget
+
+—
+
+calcul Gateway
+
+Compaction
+
+context-compaction:false par défaut code
+
+—
+
+audits CONTEXT_COMPACTED x3, active sur certains parcours
+
+Les quatre causes possibles de non-effet de thinking restent ouvertes : propagation, traduction bridge, proxy, capacités modèle. Le rapport qualifie parfois le symptôme « non honoré par backend », mais ne démontre pas à quel étage le paramètre a été perdu ou interprété.
+
+20. ai-harness-config — ressources du harnais
+
+Dépôt séparé bdf-ai-harness-config, structure documentée dans guide/01–03 selon rapport. Bundle v10, watermark ai-harness:ods-ai-harness, hash 24345d61…. Version active PROUVÉ_RUNTIME ; contenu intégral du dépôt séparé NON_VÉRIFIABLE.
+
+Ressource
+
+Consommateur
+
+System prompts / instructions
+
+PromptCatalog (400 lignes, 11 tâches, cap compose 65536)
+
+Skills / agents / tasks
+
+AiService, ModelSelection
+
+Contrats natifs / JSON
+
+ToolCatalog, NativeToolRegistry
+
+Catalogue modèle, budgets, contexte
+
+ModelBudget, ModelSelection
+
+Completion / compaction
+
+AiService
+
+Manifestes / métadonnées
+
+HarnessStore (revérification), HarnessMonitor (60 s)
+
+Chaîne : bundle signé → HarnessBundles → SignedDocuments Ed25519 → HarnessStore (cache/revérification) → PromptCatalog/ToolCatalog → AiService. Invalidation version/watermark ou échec vérification fail-closed. Bundle v10 antérieur au correctif D03 ; aucune divergence fonctionnelle détectée sur mécanismes étudiés, sans accès intégral aux ressources.
+
+21. ai-policies — politiques de gouvernance
+
+Fichier signé ai-project-policy.json + .sig hébergé dans projet GitLab de gouvernance. Pas de dossier ai-policies dans le dépôt principal. Copie locale dans mecanique/. Politique v18, watermark ai-policy:<url-gitlab-gouvernance>, hash b2478ec6….
+
+Élément
+
+Présence rapportée
+
+Politique projet/utilisateur
+
+Projet signé ; pas de politique utilisateur distincte trouvée
+
+Modes/actions/outils
+
+Oui, audits AGENT_RUN ALLOW, CHAT ALLOW
+
+Modèles
+
+ModelSelection
+
+Quotas / budgets
+
+maxOutputTokens=81920
+
+Restrictions Git
+
+D12.11, branches dédiées
+
+Autorisations/AutoApply
+
+Revue sauf AutoApply autorisé
+
+Signatures
+
+Ed25519, watermark anti-replay, snapshot 60 s
+
+Chaîne : GitLab → PolicyService → vérification Ed25519 → décisions audit → gates NativeToolRegistry/AiService. Extension policy.ts L50–86 fail-closed. Dernier snapshot valide conservé lors d'indisponibilité GitLab selon rapport. HARNESS_SYNC ALLOW 3 occurrences première base, 1 troisième.
+
+PARTIE C — INVENTAIRE DES OUTILS ET DU HARNAIS IA
+
+22. Outils natifs — inventaire et contrats
+
+NativeToolRegistry.IMPLEMENTATIONS L18–32 expose 13 outils selon l'inventaire. Seulement 11 noms sont explicitement visibles :
+
+Outil
+
+Rôle
+
+Implémentation annoncée
+
+workspace_list
+
+Liste fichiers
+
+moteur WorkspaceTools
+
+files_read
+
+Lecture complète/partielle, SHA-256, readRef
+
+moteur
+
+search_text
+
+Recherche texte
+
+moteur
+
+project_inspect
+
+Structure/stack
+
+moteur
+
+project_instructions
+
+Instructions projet
+
+moteur
+
+changes_propose
+
+CREATE/EDIT/REPLACE/DELETE
+
+moteur
+
+plan_update
+
+Plan d'exécution
+
+Gateway
+
+process_start
+
+Processus locaux bornés
+
+moteur
+
+ide_diagnostics
+
+Diagnostics IDE
+
+moteur selon tableau
+
+ide_symbols
+
+Symboles IDE
+
+moteur selon tableau
+
+correction_explain
+
+Explication correction
+
+moteur selon tableau
+
+2 complémentaires
+
+Noms renvoyés au registre §38
+
+Noms non disponibles dans les captures
+
+22.2 Contrat exposé au LLM
+
+ToolCatalog sert les schémas du bundle v10. Structure : nom, description, propriétés typées, champs obligatoires/facultatifs, contraintes et valeurs d'opération. Les 13 JSON schemas complets ne sont pas recopiés : dépôt séparé non accessible selon rapport. L'affirmation d'absence de divergence concerne les mécanismes étudiés et non une comparaison intégrale des schémas signés, source et wire.
+
+22.3 Contrat d'exécution
+
+LLM tool_calls → AiService normalisation → NativeToolRegistry (politique, modes/tâches/agents, audits) → IPC via engine.ts / EngineMain → WorkspaceTools + PathGuard → résultat POST tool-results → Store → tour suivant. plan_update est traité côté Gateway. Modification : WAITING_APPROVAL sauf AutoApply autorisé. Timeouts 30/900 s côté extension, bornes ProcessRunner. Pas de retry automatique d'outil annoncé ; fragments brisés sautés D07. Persistance llm_responses/progress_events et read_registry. Idempotence toolCallId et request_key. Annulation job POST cancel ; interruption fine d'un outil en cours non observée.
+
+22.4 Contrats de gestion des fichiers
+
+Mécanisme
+
+Comportement rapporté
+
+Contrôle
+
+Lecture
+
+offset/limit, bornes lignes/caractères
+
+moteur
+
+Contenu tronqué
+
+indicateur, content_available
+
+moteur/registre
+
+SHA-256 / readRef / baseHash
+
+preuve version, modification exige base valide
+
+moteur/registre
+
+MISSING
+
+fichier absent, cas nommé
+
+moteur
+
+CREATE/EDIT/REPLACE/DELETE
+
+contrats distincts, oldText/newText pour EDIT/REPLACE d'après tableau, refus ambiguïtés
+
+WorkspaceTools
+
+Normalisation
+
+AiService avant IPC
+
+Gateway
+
+Référence obsolète
+
+baseHash différent → refus
+
+moteur + registre
+
+planHash
+
+empreinte du plan, mise à jour par plan_update selon formulation du rapport
+
+Gateway
+
+Approbation
+
+sélection lot/individuelle
+
+extension/Gateway
+
+Atomicité / checkpoint / rollback
+
+lots, checkpoint préalable, restore
+
+moteur
+
+Concurrence
+
+claim_generation + baseHash
+
+Gateway/moteur
+
+Attention : les formulations de ce tableau simplifient les contrats. Il faut distinguer le hash du plan d'exécution du hash de proposition à appliquer, et l'opération REPLACE de EDIT. Les schémas signés exacts n'étant pas fournis, ne pas déduire leur équivalence. Anciens formats acceptés : NON_OBSERVÉ dans les logs 13–14/12.
+
+23. Outils MCP
+
+ManagedMcpRegistry existe. Découverte par configuration, initialisation à la demande, JSON-RPC MCP, timeouts/annulation selon rapport. Schémas découverts au runtime, hors catalogue natif signé ; exécution via registre, pas moteur Java. Aucun serveur MCP actif/configuré constaté dans traces 13–14/12, aucun appel MCP observé. Cela ne démontre pas absence de capacité. Outils effectivement observés exclusivement natifs.
+
+24. Cycle de vie complet d'un traitement IA
+
+Séquence rapportée, à distinguer d'une preuve de chaque ordre transactionnel :
+
+WebView → postMessage → view.ts/runChat L704–932 → POST agents/run ou chat/run.
+
+ModelSelection, catalogue signé et choix utilisateur.
+
+Mode/tâche/agent, 11 tâches PromptCatalog.
+
+PolicyService v18, audits AGENT_RUN/CHAT ALLOW.
+
+HarnessBundles v10, revérification HarnessStore.
+
+Contexte : fenêtre récente, registre, historique.
+
+ToolCatalog : schémas autorisés.
+
+ModelBudget : cap effectif 16384.
+
+Store : création job, request_key/payload_hash, QUEUED.
+
+Persistance job, progress_events.
+
+VibeProvider, pool persistant, requête JSON.
+
+Bridge SDK → LiteLLM.
+
+Réception fragments, persistance réponse RECEIVED/PROCESSED avant effet selon D03.
+
+Traitement réponse AiService, troncature.
+
+Extraction tool_calls, appels brisés sautés.
+
+NativeToolRegistry / IPC / WorkspaceTools.
+
+POST tool-results, Store, TOOL_RESULT.
+
+POST turns, PROMPT_APPLIED.
+
+plan_update, PLAN_STEP, planHash.
+
+WAITING_APPROVAL, revue acceptation/rejet.
+
+changes.apply atomique avec checkpoint.
+
+LOCAL_VALIDATE build/tests.
+
+Continuation selon completion guard.
+
+SUCCEEDED/FAILED, codes nommés.
+
+Résultat chiffré job.result, reservation MEASURED.
+
+Affichage final polling/SSE.
+
+Étapes non universelles : validation/revue selon tâche ; reprise possible si attente interrompue ; EXPIRED si lease échu.
+
+25. Construction réelle des requêtes LLM
+
+Composition rapportée (AiService + PromptCatalog) :
+
+System prompt du bundle selon tâche/agent.
+
+Gouvernance/politique.
+
+Instructions globales et technologiques (ex. stacks JAVA).
+
+Prompts spécialisés, skills, agents, tasks.
+
+Demande utilisateur.
+
+Contexte projet (project_inspect, instructions).
+
+Historique/fenêtre récente.
+
+Résultats outils.
+
+Plan courant.
+
+Résumé de compaction le cas échéant.
+
+Instructions de continuation le cas échéant.
+
+Schémas outils.
+
+Préfixe stable annoncé. Aux tours suivants : historique/résultats/plan renvoyés, références de lecture plutôt que tous contenus ; réutilisation des réponses persistées et résumés.
+
+Paramètre
+
+Configuration → Gateway
+
+Gateway → bridge / backend
+
+Preuve / limite
+
+Model
+
+ModelSelection
+
+requête SDK
+
+alias dans audits runtime
+
+Temperature
+
+défaut 0.2 L1803
+
+supprimée openai_payload pour OpenAI-like
+
+code
+
+Max tokens
+
+16384 effectif
+
+max_tokens L1767–1770 → max_completion_tokens
+
+code + troncatures
+
+Context window
+
+ModelBudget
+
+calcul interne
+
+code
+
+Thinking/reasoning
+
+thinking=off journalisé
+
+reasoning_effort=none pour gpt-6* selon code
+
+NON_VÉRIFIABLE au-delà bridge
+
+Stream
+
+oui
+
+SDK streaming
+
+runtime
+
+Tool choice / parallel
+
+selon politique/defaults
+
+détail non fourni
+
+code selon rapport
+
+Stop sequences
+
+NON_OBSERVÉ
+
+—
+
+—
+
+Timeout/retry
+
+150 s Gateway HTTP, 429≤2 bridge, D07 borné
+
+—
+
+code + runtime
+
+Une configuration journalisée ne prouve pas sa transmission. Le plafond est observé par effet ; le wire complet n'est pas reproduit.
+
+26. Raisonnement, budgets, tokens et troncatures (D07–D10)
+
+Budget global ModelBudget, réservations en base reservation (RESERVED/MEASURED), par job/tour.
+
+Plafond sortie = min(cap déploiement, politique, capacité modèle), 16384 effectif contre 81920 politique/capacité signée.
+
+Marge contexte calculée dans ModelBudget ; formule exacte non recopiée dans rapport (renvoi au code/bundle).
+
+Usage fournisseur : input/output/cache/reasoning ; reservation.input_tokens et output_tokens.
+
+AiService L872–899 détecte finish_reason=length ; contenu vide et reasoning non vide → continuation bornée, puis échec nommé.
+
+L906–929 : JSON incomplet sauté, régénération par continuation, pas de réparation hasardeuse.
+
+Terminaison completion guard L985–1018, plan et budget ; boucles L796–799/L1321–1360.
+
+Application incrémentale après approbation par lots ; idempotence toolCallId/request_key.
+
+Anomalies 16384/81920 et thinking=off persistantes dans trois jobs signalés : b27f5921, 9d177884, 2be53be6. Reasoning consomme le budget de completion selon les symptômes et compteurs disponibles ; le rapport n'expose pas le compteur indépendant complet des tokens de raisonnement ni la requête exacte reçue par le proxy. Cause de non-propagation non tranchée.
+
+27. Gestion du contexte, cache et anti-relecture
+
+Fenêtre récente adaptative, historique original persisté llm_responses ; read_registry 16/21/13 lignes dans les trois bases, content_available distingue disponibilité. Relecture légitime si SHA différent ou contenu non disponible ; réutilisation sinon. Compaction L1430–1508, résumés LLM contrôlés (CONTEXT_SUMMARY_TRUNCATED), conservation des références ; contenus hors fenêtre non directement présents dans contexte courant. Préfixe system/instructions stable ; PROMPT_CACHE_LOW détecte baisse. Boucles persistantes indépendantes du contexte. Smart Resume depuis réponses persistées. Exemples qualitatifs de relectures évitées et légitimes ; aucun décompte détaillé par fichier fourni.
+
+28. Orchestration, plan et Completion Guard
+
+Plan persisté via progress_events PLAN_STEP, planHash, identifiants ; plan_update observé même sur une réponse tronquée si arguments complets. PLAN_COMPLETION_GUARD 1 occurrence première base et 3 troisième. Continuations bornées ; max 50 pas côté extension (runChat), bornes D07 Gateway. Détection improductivité L796–799/L1321–1360. Refus/annulations dédiés. Erreurs nommées (MODEL_RESPONSE_TRUNCATED, DEPENDENCY_UNAVAILABLE, LOCAL_SCAN_FAILED, INTERNAL_ERROR), retry transport 429. SUCCEEDED après validation applicable selon rapport ; échec honnête. Distinction appel LLM/tour/job/réussite fonctionnelle.
+
+PARTIE D — INVENTAIRE DE LA PERSISTANCE SQLITE
+
+29. Architecture réelle de la persistance
+
+Élément
+
+Valeur établie / rapportée
+
+Qualification
+
+Driver
+
+sqlite-jdbc 3.53.2.1
+
+PROUVÉ_CODE
+
+Bibliothèque native SQLite
+
+Embarquée dans le driver ; version exacte non relevée
+
+PROUVÉ_ARTEFACT pour présence
+
+URL JDBC
+
+jdbc:sqlite:./gateway.db, relative au cwd, dossier de stockage (managed.ts:213–217)
+
+PROUVÉ_CODE
+
+WAL
+
+Fichiers -wal/-shm présents, WAL en croissance
+
+PROUVÉ_RUNTIME
+
+synchronous / busy timeout
+
+Configuration annoncée ; valeurs effectives exactes NON_VÉRIFIABLE dans ce rapport
+
+NON_VÉRIFIABLE
+
+Transactions
+
+JDBC explicites dans Store
+
+PROUVÉ_CODE
+
+Pool
+
+Spring/JDBC standard ; single-writer logique par claims/fencing selon rapport
+
+PROUVÉ_CODE
+
+Flyway
+
+FlywayDialectConfiguration, table personnalisée ods_sqlite_history
+
+PROUVÉ_CODE + RUNTIME
+
+Migration SQLite
+
+V1 V1__sqlite_initial.sql, une ligne success=1 dans chaque base
+
+PROUVÉ_RUNTIME
+
+Migration H2
+
+H2ToSqliteMigrator, 12 tables ; migration_state h2_to_sqlite/DONE
+
+PROUVÉ_RUNTIME
+
+Sauvegardes
+
+Backup H2 95 240 192 octets, gateway.mv.db historique conservé
+
+PROUVÉ_RUNTIME
+
+Checkpoints
+
+Checkpoints applicatifs avant modifications ; aucun checkpoint WAL forcé durant inventaire
+
+PROUVÉ_CODE
+
+Chiffrement
+
+AES-256-GCM + AAD, llm_responses et job.result préfixe gcm1:
+
+PROUVÉ_CODE + RUNTIME
+
+Emplacement
+
+globalStorage/<extension>/<hash>/gateway.db, trois dossiers
+
+PROUVÉ_RUNTIME
+
+Identité
+
+sha256(profileId + NUL + root.uri.toString()), managed.ts:196–200
+
+PROUVÉ_CODE
+
+Cycle de vie
+
+Base créée au premier démarrage sur dossier, migration H2 si applicable ; checkpoint SQLite interne non inspecté
+
+PROUVÉ_RUNTIME
+
+SQLite réellement actif dans DEBUG installé et les trois bases constatées, preuve par JDBC, WAL et écritures. Le NORMAL du 13/12 est antérieur à activation ; contenu non réinspecté octet par octet (déduction qu'il reste H2, non nouvelle mesure runtime).
+
+29.3 Calcul de l'identité de stockage (détail)
+
+storageFolder = sha256(profileId + '\0' + root.uri.toString())
+
+Repère managed.ts:196–200. La clé dépend de la représentation URI, non d'une identité normalisée stable. Le rapport mentionne variations vscode-remote, file:///, casse, séparateurs et formes de chemin. Des formes différentes peuvent créer des dossiers distincts ; trois bases constatées. Hash bab444c1… reproduit avec URI canonique selon l'auditeur. Les deux autres formes précises n'ont pas été reconstruites ; ne pas supposer que toutes les différences d'URI désignent automatiquement le même workspace. AUD-DUR-01.
+
+30. Inventaire exhaustif des tables SQLite
+
+14 tables identiques dans les trois bases. Schéma relevé par PRAGMA en read-only + migration V1 selon rapport. NN = NOT NULL. Les types et contraintes ci-dessous sont transcrits des captures ; certaines familles de colonnes ne sont pas détaillées avec leurs longueurs dans le tableau original.
+
+30.1 Schéma relevé
+
+Table
+
+Colonnes et contraintes visibles
+
+PK / index
+
+Rôle
+
+job
+
+id VARCHAR(36); subject VARCHAR(128) NN; project_id BIGINT NN; kind VARCHAR(64) NN; request_key VARCHAR(128) NN; payload_hash VARCHAR(64) NN; status VARCHAR(32) NN; created_at VARCHAR(40) NN; result TEXT NN (chiffré); owner_instance VARCHAR(36); lease_until BIGINT NN def 0; claim_generation BIGINT NN def 0
+
+id; job_state; unique(subject, project_id, kind, request_key)
+
+Jobs, idempotence, leases/fencing
+
+llm_responses
+
+id VARCHAR(36); job_id VARCHAR(36) NN; subject VARCHAR(128) NN; state VARCHAR(16) NN; payload TEXT NN (gcm1:); created_at VARCHAR(40) NN
+
+id; llm_responses_job
+
+Réponses LLM persistées avant effet
+
+progress_events
+
+id VARCHAR(36); job_id NN; kind VARCHAR(32) NN; detail VARCHAR(512) NN; created_at NN
+
+id; progress_events_job
+
+TOOL_RESULT, TOOL_ROUND, PLAN_STEP
+
+audit
+
+id VARCHAR(36); created_at NN; subject VARCHAR(128) NN; project_id BIGINT NN; action VARCHAR(64) NN; decision VARCHAR(64) NN; correlation VARCHAR(128) NN; policy_version VARCHAR(256) NN; provider_id VARCHAR(32); model_alias VARCHAR(64); model_id VARCHAR(128)
+
+id; audit_project_time
+
+Gouvernance, décisions, modèles, pas de job_id
+
+read_registry
+
+ref VARCHAR(40); subject NN; project_id NN; job_id NN; path VARCHAR(1024) NN; sha256 VARCHAR(64) NN; range_start BIGINT; range_end BIGINT; content_available BOOLEAN NN; provenance VARCHAR(32) NN; rules_version VARCHAR(64); status VARCHAR(16) NN; created_at NN
+
+ref; read_registry_job, read_registry_lookup
+
+Registre D01, VALID/SUPERSEDED
+
+reservation
+
+id VARCHAR(36); project_id NN; period VARCHAR(7) NN; amount BIGINT NN; state VARCHAR(32) NN; input_tokens BIGINT; output_tokens BIGINT; subject VARCHAR(128); provider_id VARCHAR(32); model_alias VARCHAR(64); model_id VARCHAR(128)
+
+id; unique(id)
+
+Réservations et mesures RESERVED/MEASURED
+
+quota
+
+project_id BIGINT NN; period VARCHAR(7) NN; consumed BIGINT NN; reserved BIGINT NN
+
+(project_id, period), unique
+
+Quota projet
+
+subject_quota
+
+subject NN; project_id NN; period NN; consumed NN; reserved NN
+
+(subject, project_id, period), unique
+
+Quota sujet
+
+provider_quota
+
+provider_id NN; project_id NN; period NN; consumed NN; reserved NN
+
+(provider_id, project_id, period), unique
+
+Quota fournisseur
+
+execution_guard
+
+subject VARCHAR(128) NN; period BIGINT NN; calls INTEGER NN
+
+(subject, period), unique
+
+Garde anti-tempête
+
+conversation
+
+id VARCHAR(36); subject NN; expires_at BIGINT NN; revision BIGINT NN; payload TEXT NN
+
+id; conversation_expiry
+
+Conversations, expiration
+
+watermark
+
+scope VARCHAR(512); version BIGINT NN; hash VARCHAR(64) NN
+
+scope, unique
+
+Anti-replay des ressources signées
+
+migration_state
+
+scope VARCHAR(64); status VARCHAR(32) NN; instance VARCHAR(64); updated_at VARCHAR(40)
+
+scope, unique
+
+État migration H2/SQLite
+
+ods_sqlite_history
+
+installed_rank INT NN; version VARCHAR(50); description VARCHAR(200) NN; type VARCHAR(20) NN; script VARCHAR(1000) NN; checksum INT; installed_by VARCHAR(100) NN; installed_on TEXT def now; execution_time INT NN; success BOOLEAN NN
+
+installed_rank; ods_sqlite_history_s_idx
+
+Historique Flyway
+
+30.2 Diagramme relationnel (relations logiques observées)
+
+erDiagram
+    job ||--o{ llm_responses : job_id
+    job ||--o{ progress_events : job_id
+    job ||--o{ read_registry : job_id
+    job {
+        varchar id PK
+        varchar kind
+        varchar status
+        varchar request_key
+        varchar payload_hash
+        bigint lease_until
+        bigint claim_generation
+    }
+    llm_responses {
+        varchar id PK
+        varchar job_id
+        varchar state
+        text payload
+    }
+    read_registry {
+        varchar ref PK
+        varchar sha256
+        varchar status
+    }
+    audit {
+        varchar id PK
+        varchar action
+        varchar decision
+        varchar correlation
+    }
+    quota {
+        bigint project_id PK
+        varchar period PK
+    }
+    watermark {
+        varchar scope PK
+        bigint version
+    }
+
+Les relations job_id sont logiques et indexées ; la présence de clés étrangères effectivement déclarées n'est pas établie par ce diagramme. audit volontairement sans job_id selon rapport, corrélation par correlation. Quotas par projet/période. Données chiffrées observées : llm_responses.payload et job.result. Expiration conversations, maintenance leases. Aucune purge des autres tables observée.
+
+31. Interactions Java/SQLite — cartographie
+
+Store 897 lignes. Le tableau reproduit les rôles/méthodes quand le rapport les nomme ; les libellés génériques ne sont pas des signatures Java.
+
+Opération
+
+Méthode / bloc
+
+Tables
+
+Accès
+
+Transaction / mécanisme
+
+Session/conversation
+
+Store conversation
+
+conversation
+
+E
+
+Oui, révision incrémentale
+
+Création job
+
+création job
+
+job, progress_events
+
+E
+
+Oui atomique ; unicité request_key dans son scope
+
+Changement état
+
+transitions
+
+job
+
+E
+
+Oui, guardedClaim/fencing
+
+Claim
+
+guardedClaim L206–266
+
+job
+
+L/E
+
+Oui, owner_instance + claim_generation
+
+Réponse LLM
+
+insertion
+
+llm_responses
+
+E
+
+Oui, ID unique
+
+Finalisation tour
+
+completeTurn L362–407
+
+llm_responses, progress_events, job
+
+E
+
+Oui atomique, fencing
+
+Résultat outil
+
+insertion + tour suivant
+
+progress_events, job
+
+E
+
+Oui selon tableau ; toolCallId
+
+Lecture
+
+insertion
+
+read_registry
+
+E
+
+Oui, ref unique
+
+Registre
+
+update status
+
+read_registry
+
+E
+
+Oui, SUPERSEDED
+
+Plan
+
+update
+
+job, progress_events
+
+E
+
+Oui, planHash
+
+Décision utilisateur
+
+update
+
+job
+
+E
+
+Oui
+
+Checkpoint/snapshot
+
+moteur fichiers
+
+hors base
+
+—
+
+—
+
+Quotas
+
+reserve L691–804
+
+reservation, quota, subject_quota, provider_quota
+
+E
+
+Oui, RESERVED→MEASURED
+
+Compaction
+
+update
+
+llm_responses, audit
+
+E
+
+Oui selon tableau
+
+Reprise
+
+reconcile L810–850
+
+job, llm_responses
+
+L/E
+
+Oui, JOB_RESUME_RECONCILED
+
+Terminaison
+
+update
+
+job
+
+E
+
+Oui, état terminal
+
+Maintenance
+
+@Scheduled L642–658
+
+job, conversation
+
+E
+
+Expiration leases
+
+Finalisation tour atomique (réponse + événements + état job) selon completeTurn. Création job atomique selon rapport. Audit gouvernance distinct de transaction métier : audits RUN_FAILED/ALLOW peuvent subsister sans résultat métier associé, constat runtime. Claims conditionnels UPDATE, fencing, busy timeout exact non vérifié. Lease expiré → EXPIRED, réconciliation à la reprise.
+
+32. Observation en lecture seule des bases existantes
+
+Méthode : Python sqlite3 URI file:...?mode=ro, compatible WAL, aucune écriture/maintenance/checkpoint. Exécuté 14/12 vers 22:50 heure locale (21:50 UTC).
+
+32.1 Trois bases d'un même workspace
+
+Base (préfixe)
+
+Taille
+
+WAL
+
+Jobs
+
+llm_responses
+
+audit
+
+Plage audit UTC
+
+migration_state
+
+728409e3…
+
+3 489 792 o
+
+0 o
+
+30
+
+86 (81 PROCESSED, 5 RECEIVED)
+
+1696
+
+13/12 08:02 → 14/12 18:34
+
+DONE, instance 58713, 15:53:30
+
+bab444c1…
+
+368 640 o
+
+4 120 032 o
+
+1
+
+6 PROCESSED
+
+245
+
+14/12 18:36 → 21:50
+
+DONE, instance 61406, 18:36:04
+
+232b9953…
+
+565 248 o
+
+4 140 632 o
+
+5
+
+35 (29 PROCESSED, 6 RECEIVED)
+
+526
+
+14/12 18:38 → 21:50
+
+DONE, instance 61736, 18:38:41
+
+Watermarks policy v18 + harness v10 sur les trois bases. Première base réellement migrée depuis H2 à 15:53:30 ; dernière écriture audit vers 18:34:49, plus d'activité selon observations. Deux bases du soir initialisées vierges, Flyway sqlite initial, migration_state DONE posé même sur base nouvelle. Les deux écrivent encore jusqu'à 21:50. La base du milieu est liée à la Gateway orpheline. Le marqueur DONE ne distingue donc pas seul migration avec données et initialisation vierge.
+
+32.2 États des jobs (toutes bases)
+
+État
+
+Nombre affiché
+
+Détail rapporté
+
+SUCCEEDED
+
+22
+
+CHAT, LOCAL_SONAR, SONAR_REMEDIATION, LOCAL_VALIDATE, LOCAL_SBOM, LOCAL_XRAY, XRAY_REMEDIATION ; détails par type non cohérents avec total annoncé
+
+FAILED
+
+3
+
+b27f5921 CODE_GENERATION (MODEL_RESPONSE_TRUNCATED), 9d177884 et 2be53be6 SONAR_REMEDIATION (troncature / DEPENDENCY_UNAVAILABLE)
+
+WAITING_APPROVAL
+
+5
+
+4 CODE_GENERATION de la première base (inaccessibles depuis UI du soir) + 445a10f0 SONAR_REMEDIATION vers 21:38 UTC, quatrième tentative du lot Sonar
+
+EXPIRED
+
+3
+
+CODE_GENERATION et LOCAL_SONAR historiques
+
+Note de reconstitution : 30+1+5 = 36 jobs dans §32.1, tandis que 22+3+5+3 = 33 dans §32.2. Le rapport ne justifie pas les trois jobs manquants dans cette répartition. Ne pas inventer leur état, ni calculer un taux de réussite définitif. Les lignes détaillées du tableau des workflows §33 ne se réconcilient pas non plus automatiquement avec ces nombres.
+
+32.3 Autres relevés
+
+Watermarks identiques policy v18 et harnais v10, réenregistrés à chaque initialisation.
+
+Audits agrégés : SESSION SUSPENDED 1288 ; AGENT_RUN ALLOW 406 ; CODE_GENERATION ALLOW 167 ; SONAR_REMEDIATION ALLOW 142 ; XRAY_REMEDIATION ALLOW 97 ; PROMPT APPLIED 128 ; PROMPT USAGE 127 ; PROMPT CACHE_LOW 35 ; CHAT ALLOW 53 ; MODEL CONTINUATION 6 ; PLAN COMPLETION_GUARD 4 ; CONTEXT COMPACTED 3 ; CONTEXT SUMMARY_TRUNCATED 1 ; MODEL TRUNCATION_RECOVERY 1 ; JOB RESUME_RECONCILED 1 ; HARNESS_SYNC ALLOW 4 ; RUN_FAILED 3 (CODE_GENERATION 1, SONAR_REMEDIATION 2).
+
+progress_events : TOOL_RESULT 204, TOOL_ROUND 127, PLAN_STEP 95.
+
+read_registry : 50 lignes (VALID 39, SUPERSEDED 11), provenance TOOL_RESULT uniquement.
+
+reservation : 128 lignes (MEASURED 127, RESERVED 1).
+
+quota, période 2026-12 : 1 560 995 + 68 762 + 466 985 = 2 096 742 tokens consommés selon somme des trois bases ; 25 336 réservés au dernier relevé.
+
+conversation : 1 ligne active dans troisième base, 0 ailleurs.
+
+Résultats jobs/payloads LLM chiffrés gcm1:, non déchiffrés lors de l'inventaire.
+
+Trois bases conservées, aucune déplacée/fusionnée/supprimée. Les 4 jobs WAITING_APPROVAL de l'ancienne base sont toujours présents mais inaccessibles via l'UI du soir.
+
+La somme des quotas est un agrégat comptable déclaré ; elle ne doit pas être assimilée sans contrôle à la consommation de la seule journée du 14/12, ni à une mesure fournisseur dédupliquée.
+
+PARTIE E — INVENTAIRE DES PARCOURS MÉTIER
+
+33. Cartographie des workflows réellement implémentés
+
+Parcours
+
+Kind
+
+Déclencheur
+
+Outils/analyses
+
+États rapportés
+
+Critère
+
+Chat QUESTION
+
+CHAT
+
+AI question
+
+Lecture seule
+
+SUCCEEDED x2
+
+Réponse complète
+
+Chat MODIFICATION/AGENT
+
+CODE_GENERATION
+
+AI
+
+13 outils natifs selon catalogue, revue
+
+SUCCEEDED x1, WAITING_APPROVAL x4, FAILED x1, EXPIRED x1
+
+Fichiers validés
+
+Starter
+
+CODE_GENERATION + LOCAL_VALIDATE
+
+Starter
+
+Génération + validation
+
+Succès et échecs de validation
+
+Build/tests
+
+Qualité scan
+
+LOCAL_SONAR
+
+Quality
+
+Sonar local
+
+SUCCEEDED x8, EXPIRED x2, FAILED 16 s sans sortie
+
+Issues produites
+
+Qualité remédiation
+
+SONAR_REMEDIATION
+
+Quality
+
+Outils, Git restreint
+
+SUCCEEDED x4, FAILED x2, WAITING_APPROVAL x1
+
+Correction + re-scan
+
+Validation
+
+LOCAL_VALIDATE
+
+Après génération/remédiation
+
+Build/tests
+
+SUCCEEDED x6 et échecs
+
+Build/tests OK
+
+Sécurité Xray
+
+LOCAL_XRAY / XRAY_REMEDIATION
+
+Security
+
+XrayGraph
+
+SUCCEEDED x2 / x3
+
+Analyse/remédiation
+
+Sécurité SBOM
+
+LOCAL_SBOM
+
+Security
+
+CycloneDX bom.cdx.json
+
+SUCCEEDED x2
+
+SBOM produit
+
+Git/MR
+
+Pas de job dédié constaté
+
+Git
+
+GitLabClient, restrictions Git
+
+NON_OBSERVÉ en job
+
+Selon action
+
+Les nombres par ligne sont ceux annoncés dans le tableau photographié ; ils peuvent désigner plusieurs catégories ou observations historiques et ne sont pas une partition fiable des 36 jobs. Orchestrateur AiService pour parcours IA ; plan, revue, reprise, retries 429 et D07 selon parcours.
+
+34. Parcours détaillés par onglet
+
+AI : QUESTION lecture seule ; MODIFICATION proposition/revue/application ; AGENT boucle outillée. Modèle/mode/tâche, autorisations, plan épinglé, streaming, outils/résultats, annulation/reprise.
+
+Starter : formulaire → CODE_GENERATION → LOCAL_VALIDATE ; défauts générés AUD-QUAL-01 : JaCoCo 0.8.12 vs class file v69/Java 25, AbstractMethodError logback, data.sql avant schéma.
+
+Quality : LOCAL_SONAR → issues → SONAR_REMEDIATION branche fix/ods-sonar-* → LOCAL_VALIDATE → re-scan. Boucle finale à qualifier sur parcours du soir, échec avant re-scan.
+
+Security : LOCAL_XRAY/XRAY_REMEDIATION, LOCAL_SBOM, mécanismes de revue/application et validation communs selon rapport.
+
+Git : état/MR, branches dédiées, pas de push direct observé.
+
+Revue : global/individuel, unifié/côte à côte, lot/individuel, historique, diff cumulé, application avec checkpoint/rollback.
+
+35. Observation runtime — journaux et incidents des 13–14/12
+
+Faits repris de refont/audit-phases-1-2.md §11–11.4 et rapprochés des bases §32. Heure UTC sauf indication. Les traces historiques antérieures à la migration peuvent apparaître dans la base migrée ; cela ne signifie pas que SQLite était déjà actif à leur date.
+
+Heure UTC 14/12
+
+Événement
+
+08:06–09:25
+
+Série de jobs SUCCEEDED (CHAT, LOCAL_SONAR, SONAR_REMEDIATION, LOCAL_VALIDATE, LOCAL_SBOM, LOCAL_XRAY, XRAY_REMEDIATION), visibles dans la base migrée
+
+13:47
+
+b27f5921 CODE_GENERATION FAILED, 2 réponses tronquées à 16384, contenu vide, reasoning non vide
+
+15:53:27
+
+MIGRATION_PENDING affiché pendant migration ; DONE 15:53:30
+
+15:56–17:26
+
+4 CODE_GENERATION WAITING_APPROVAL ; signatures de 500/non-OK ; premier 500 confirmé UI 17:09:16, autre cas 17:29:20, deux signatures historiques 15:57/16:08 non confirmées HTTP faute de logs
+
+17:11–17:29
+
+Rotation journal extension (7,0 Mo → 75 Ko)
+
+18:35/18:36/18:38
+
+Rechargements : ancienne Gateway arrêtée, nouvelles 61406 et 61736, deux LISTENING simultanées, bases vierges
+
+18:39–18:47
+
+349de5fb CODE_GENERATION ; POST turns sans réponse journalisée, reprise utilisateur 18:45:39, SUCCEEDED 18:47:21
+
+18:51–18:57
+
+LOCAL_SONAR 3b1f7c16 SUCCEEDED, 13 issues ; SONAR_REMEDIATION 9d177884 FAILED MODEL_RESPONSE_TRUNCATED, 2 troncatures, continuation bornée, aucun effet écrit
+
+20:02–20:06
+
+2be53be6 SONAR_REMEDIATION : 2 troncatures, appel brisé sauté, tour suivant lancé, bridge mort exitCode=1, FAILED DEPENDENCY_UNAVAILABLE
+
+21:38
+
+445a10f0 SONAR_REMEDIATION WAITING_APPROVAL, quatrième tentative du lot, postérieure à l'audit initial
+
+21:50
+
+Dernières écritures constatées dans les deux bases du soir, Gateways encore actives
+
+Erreurs ASYNC Spring Security : 162 + 62 = 224. SESSION SUSPENDED périodiques : 905 + 192 + 191 = 1288. Aucune interruption de job local démontrée par ces seuls cycles. Le rapport recense également une anomalie de journalisation DEBUG hors périmètre du chantier correctif défini par l'utilisateur ; aucune valeur sensible n'est reproduite.
+
+36. Statistiques d'utilisation des outils et appels LLM observés
+
+127 événements TOOL_ROUND agrégés, 127 PROMPT USAGE, 128 PROMPT APPLIED (voir §32.3). Le rapport les rapproche sans établir un nombre d'appels réseau distincts au fournisseur.
+
+Réponses persistées 86 + 6 + 35 = 127 ; PROCESSED 81 + 6 + 29 = 116 ; RECEIVED 5 + 6 = 11.
+
+204 événements TOOL_RESULT persistés ; 50 enregistrements read_registry.
+
+Outils observés : files_read, workspace_list, search_text, project_inspect, changes_propose, plan_update, process_start (notamment qualité/remédiation).
+
+ide_diagnostics, ide_symbols, correction_explain, project_instructions : registre présent, NON_OBSERVÉS dans traces examinées. Deux noms complémentaires non fournis.
+
+MODEL CONTINUATION x6, TRUNCATION_RECOVERY x1, COMPLETION_GUARD x4, CONTEXT COMPACTED x3, SUMMARY_TRUNCATED x1, CACHE_LOW x35.
+
+Latences remarquables : environ 84 s par tour tronqué à 16384 ; environ 4,8 min pour zéro sortie utile pour le job b27f5921 selon rapport ; scan local réel 13 issues, 112 s ; autre LOCAL_SONAR échoue en 16 s sans sortie (machine distante).
+
+Quotas agrégés : 2 096 742 tokens consommés, 25 336 réservés (période 2026-12).
+
+Limite : aucun tableau exhaustif par outil (nombre de demandes, exécutions, refus, erreurs, tailles, durées et percentiles), ni détail par appel LLM, malgré la demande initiale. Ces métriques ne peuvent être reconstituées fidèlement à partir des seuls agrégats. TOOL_ROUND, PROMPT USAGE et llm_responses ne doivent pas être confondus avec un comptage dédupliqué de toutes les requêtes fournisseur/retries.
+
+SYNTHÈSES
+
+37. Comparaison des quatre objets et divergences
+
+Dimension
+
+Code source 67d31b8
+
+VSIX DEBUG installé
+
+Artefacts
+
+Ressources actives
+
+Persistance
+
+SQLite activé
+
+SQLite vérifié runtime
+
+NORMAL 13/12 H2 déduit (STALE), DEBUG 14/12 SQLite
+
+n/a
+
+Cap sortie
+
+Défaut 81920
+
+16384 deployment.json
+
+16384
+
+Politique 81920
+
+Journaux
+
+DEBUG conditionnel
+
+DEBUG actif
+
+NORMAL sans logs DEBUG annoncé, instance réelle non vérifiée
+
+n/a
+
+Bundle/politique
+
+Consommés runtime
+
+v10/v18
+
+idem selon tableau
+
+v10/v18, clé test
+
+Divergences : NORMAL obsolète, cap déployé inférieur au plafond politique, thinking annoncé sans effet constaté, signature test. Le rapport ne détecte pas de divergence entre code et VSIX installé au regard de managed.js ; cela ne constitue pas un contrôle exhaustif de tous les binaires.
 
 38. Registre des preuves
 
-Chaque constat important doit posséder un identifiant unique.
+38.1 Inventaire littéral des fichiers sources
 
-Format :
+Java main 52 fichiers annoncés :
 
-ID preuve| Constat| Fichier:ligne| Commit/version| Type de preuve| Extrait ou référence runtime| Qualification| Limites
+ods-contracts (2) : fr/bdf/ext/contracts/Json.java, OdsException.java.
 
-Pour les méthodes structurantes, les signatures seules ne suffisent pas : inclus les extraits de code nécessaires à la compréhension des calculs et des décisions.
+ods-java-core (13) : config/PromptCatalog.java, config/PromptSource.java, runtime/EngineMain.java, runtime/GitClone.java, runtime/ProcessRunner.java, runtime/WorkspaceTools.java, security/GovernanceMain.java, security/HarnessBundles.java, security/PathGuard.java, security/Secrets.java, security/SignedDocuments.java, starter/StarterOverrides.java, starter/StarterService.java.
 
-Les extraits doivent être limités aux informations pertinentes et autorisées par les règles de confidentialité de l'entreprise.
+ods-gateway : racine ConfigurationValidator.java, GatewayApplication.java, Settings.java ; package ai AiService.java, JobEvents.java, ManagedAgentRegistry.java, ManagedMcpRegistry.java, ManagedProviderRegistry.java, MistralProvider.java, MistralStream.java, ModelBudget.java, ModelProvider.java, ModelSelection.java, NativeToolRegistry.java, RuntimeIntegrity.java, ToolCatalog.java, VibeProvider.java ; api ErrorHandler.java, GatewayController.java ; auth LocalSessionFilter.java, SecurityConfiguration.java ; data ContentCipher.java, FlywayDialectConfiguration.java, H2ToSqliteMigrator.java, MigrationGuardFilter.java, Store.java ; harness HarnessMonitor.java, HarnessProvisioner.java, HarnessStore.java, SessionSecurity.java ; integration GitLabClient.java, LocalAnalysisService.java, LocalScanner.java, RemoteHttp.java, ScanService.java, XrayGraph.java ; policy PolicyService.java.
 
----
+Java tests : 26 fichiers (décompte src/test, noms non détaillés ici).
 
-39. Contrôle de complétude obligatoire
+Python 36 fichiers annoncés ; fichiers lisibles : scripts/vibe_bridge.py, scripts/local_analysis.py, scripts/vault_secrets.py, scripts/start_gateway.py, tools/build.py, tools/check_harness.py, tools/check_python.py, tools/maven_wrapper.py, tools/organisation_profile.py, tools/provision.py, tools/render_architecture.py, tools/runtime_bundle.py, tools/vibe_contract.py, tools/vscode.py, scripts mecanique build.py, run.py, src/mecanica/policy_repository.py (orthographe/chemin à confirmer), tools/tests/ (12 fichiers annoncés), duplicatas suiteInstall, examples/scan_runner.py. Noms des 36 fichiers non tous lisibles ou explicités individuellement dans les photos.
 
-Avant de terminer, calcule :
+TypeScript 16 fichiers src annoncés : correction.ts, correctionPdf.ts, debug.ts, diff.ts, engine.ts, extension.ts, gateway.ts, managed.ts, mrReview.ts, policy.ts, presentation.ts, protocol.ts, review.ts, reviewView.ts, vault.ts, view.ts. Tests/outillage .cjs : 13 fichiers annoncés (dont 9 tests), playwright.config.cjs, check-docs.cjs, smoke tests.
 
-- Nombre de classes Java examinées.
-- Nombre de méthodes Java déclarées.
-- Nombre de méthodes Java inventoriées.
-- Nombre de fonctions Python déclarées.
-- Nombre de fonctions Python inventoriées.
-- Nombre de variables de configuration découvertes.
-- Nombre de variables documentées.
-- Nombre de paramètres LLM identifiés.
-- Nombre de paramètres tracés jusqu'au bridge.
-- Nombre de paramètres tracés jusqu'au SDK.
-- Nombre de paramètres prouvés dans le payload HTTP final.
-- Nombre de ressources signées examinées.
-- Nombre de jobs analysés.
-- Nombre d'appels LLM analysés.
-- Nombre de troncatures analysées.
-- Nombre de continuations analysées.
-- Nombre de tests examinés.
-- Nombre de preuves.
-- Nombre d'hypothèses confirmées.
-- Nombre d'hypothèses encore ouvertes.
+38.2 Registre des preuves principales
 
-Fournis une matrice :
+ID
 
-Catégorie| Découvert| Examiné| Non examiné| Non vérifiable| Couverture
+Fait
 
-Ne déclare pas un inventaire exhaustif si certaines méthodes ou ressources n'ont pas été examinées.
+Preuve (commit 67d31b8 selon rapport)
 
-Ne remplace pas l'inventaire des méthodes par une simple liste des classes.
+Qualification
 
----
+P-01
 
-40. Gestion des limites du contexte
+Clé stockage hash URI
 
-Compte tenu de la taille potentielle de "AiService.java", de "vibe_bridge.py" et des journaux, procède progressivement.
+managed.ts:196–200
 
-Organise l'investigation par composant.
+CODE
 
-Écris les résultats de manière incrémentale dans "investigation-c01.md".
+P-02
 
-Maintiens une liste des éléments examinés et des éléments restant à examiner.
+JDBC relatif + cwd
 
-Réutilise les lectures déjà effectuées lorsque leur version est inchangée.
+managed.ts:213–217
 
-Ne recommence pas systématiquement l'investigation après une compaction ou une interruption.
+CODE
 
-Ne tente pas de générer l'intégralité du rapport dans une seule proposition volumineuse.
+P-03
 
-En cas d'interruption, conserve les résultats déjà produits et documente précisément le point de reprise.
+ODS_READY avant migration
 
-Ne déclare jamais la mission terminée uniquement parce que la réponse du LLM est terminée.
+GatewayApplication.java:38 ; MIGRATION_PENDING journal
 
----
+CODE + RUNTIME
 
-41. Confidentialité
+P-04
 
-Le rapport devra pouvoir être étudié ultérieurement, conformément aux règles de confidentialité de l'entreprise.
+Filtrage DEBUG incomplet
 
-Ne reproduis aucune valeur de :
+managed.ts:45–60, occurrences journal
 
-- Mot de passe.
-- Token.
-- Clé API.
-- Clé privée.
-- Credential.
-- Secret Vault.
-- Identifiant d'authentification.
+CODE + RUNTIME
 
-Anonymise les chemins personnels, URLs internes et données métier lorsque nécessaire.
+P-05
 
-Utilise des identifiants anonymisés stables permettant de corréler les mêmes jobs, requêtes, modèles et événements.
+Non-OK sans debugLog
 
-Ne publie ni ne transmets automatiquement le rapport vers un service externe.
+gateway.ts:106–107
 
----
+CODE
 
-42. Conditions finales de terminaison
+P-06
 
-L'investigation est terminée lorsque :
+Polling adaptatif
 
-- Les méthodes de ModelBudget sont exhaustivement documentées.
-- Les méthodes de ModelSelection sont exhaustivement documentées.
-- Les méthodes pertinentes de AiService sont détaillées avec leurs algorithmes réels.
-- Les méthodes de VibeProvider sont documentées.
-- Les fonctions de vibe_bridge.py sont inventoriées.
-- Les transformations de openai_payload sont expliquées.
-- Le rôle réel du SDK Vibe est établi dans la limite des accès.
-- Les configurations de build et de runtime sont identifiées.
-- Les formules exactes des budgets sont fournies.
-- Les paramètres LLM sont tracés jusqu'à la dernière frontière vérifiable.
-- La stratégie de récupération des troncatures est reconstituée.
-- Les jobs historiques sont analysés lorsque leurs traces sont disponibles.
-- Les métriques sont calculées sans double comptage.
-- Les causes confirmées sont distinguées des hypothèses.
-- Les preuves manquantes sont explicitement recensées.
-- Le rapport "investigation-c01.md" est réellement créé.
-- L'état Git final confirme l'absence de modifications non autorisées des sources et configurations.
+view.ts:934–960
 
-Dans ta réponse finale, indique :
+CODE
 
-1. Le chemin du rapport produit.
-2. Les statistiques de couverture.
-3. Les causes confirmées.
-4. Les causes non confirmées.
-5. Les principales limites de vérification.
-6. La confirmation qu'aucune correction n'a été appliquée.
+P-07
 
-Commence immédiatement l'investigation technique réelle.
+Timeout HTTP 150 s
 
-Ne te limite pas à restituer ce plan.
+gateway.ts:72–111
 
-Ne choisis aucune solution corrective.
+CODE
 
-Ne modifie rien.
+P-08
 
-N'invente rien.
+Détection/récupération troncatures
 
-Produis une photographie technique exacte, argumentée et vérifiable des mécanismes de budget, de raisonnement, de transmission des paramètres et de récupération des troncatures actuellement implémentés dans ODS-Entreprise.
+AiService.java:872–899, 906–929
+
+CODE
+
+P-09
+
+Completion guard
+
+AiService.java:985–1018
+
+CODE
+
+P-10
+
+Compaction
+
+AiService.java:1430–1508
+
+CODE
+
+P-11
+
+Boucles improductives
+
+AiService.java:796–799, 1321–1360
+
+CODE
+
+P-12
+
+Claim/fencing
+
+Store.java:206–266
+
+CODE
+
+P-13
+
+Finalisation atomique tour
+
+Store.java:362–407
+
+CODE
+
+P-14
+
+Réservations quotas
+
+Store.java:691–804
+
+CODE
+
+P-15
+
+Réconciliation/reprise
+
+Store.java:810–850, JOB_RESUME_RECONCILED
+
+CODE + RUNTIME
+
+P-16
+
+Maintenance leases
+
+Store.java:642–658
+
+CODE
+
+P-17
+
+Mort bridge → DEPENDENCY_UNAVAILABLE
+
+VibeProvider.java:662–668, 773–815, défaut 810–814, DEBUG 788–789
+
+CODE + RUNTIME
+
+P-18
+
+500 sans journalisation
+
+ErrorHandler.java:59–72, aucune occurrence de détail exception en journaux
+
+CODE + RUNTIME
+
+P-19
+
+13 outils natifs
+
+NativeToolRegistry.java:18–32
+
+CODE
+
+P-20
+
+Cap effectif 16384
+
+deployment.json ODS_REQUESTED_OUTPUT_TOKENS, application.yml:62, troncatures
+
+RUNTIME
+
+P-21
+
+Watermarks v10/v18
+
+table watermark trois bases
+
+RUNTIME
+
+P-22
+
+H2/SQLite DONE
+
+migration_state, ods_sqlite_history V1
+
+RUNTIME
+
+P-23
+
+AES-256-GCM
+
+ContentCipher, gcm1: en base
+
+CODE + RUNTIME
+
+P-24
+
+Sorties scanner non capturées
+
+LocalScanner.java:68 DISCARD, local_analysis.py:29,123 DEVNULL
+
+CODE
+
+P-25
+
+Traduction paramètres bridge
+
+vibe_bridge.py:616–624, 1767–1770, 1803, 2082–2110, 1957–1993, 2180–2228
+
+CODE
+
+P-26
+
+Vibe 3.0.3
+
+tools/runtime_bundle.py:15
+
+CODE
+
+P-27
+
+Flag DEBUG build, test_delivery désactivé
+
+tools/build.py:121–144,182,229
+
+CODE
+
+P-28
+
+Politique fail-closed extension
+
+policy.ts:50–86
+
+CODE
+
+P-29
+
+5 onglets
+
+presentation.ts:34–40
+
+CODE
+
+P-30
+
+30 types messages autorisés
+
+protocol.ts
+
+CODE
+
+P-31
+
+Monitor cycle 60 s
+
+HarnessMonitor.java:126–129
+
+CODE
+
+P-32
+
+Trois bases même workspace
+
+PRAGMA read-only §32, hash bab444c1 reproduit
+
+RUNTIME
+
+P-33
+
+SSE 150 s, max 5 flux, tempête
+
+JobEvents.java ; 224 AuthorizationDeniedException en journal
+
+CODE + RUNTIME
+
+P-34
+
+Suites rejouées 383 PASS/0 FAIL
+
+audit référence §10, Maven 179, Node 104, Python 68, Playwright 32
+
+TEST
+
+39. Correspondance D01–D13 / état réel
+
+Section partiellement visible : la première ligne D01 apparaît en bas de 14205.jpg, puis 14209.jpg montre les deux dernières lignes. La partie intermédiaire du tableau n'est pas présente dans les 55 photos. Les lignes lisibles sont :
+
+Décision
+
+État
+
+Preuves
+
+D01 (SHA-256, registre lectures)
+
+Active et observée
+
+read_registry 50 lignes ; P-08 côté moteur selon tableau, §10.5 (référence P-08 à vérifier : registre P-08 concerne les troncatures)
+
+D11.8/D12.x (durcissements, restrictions Git, qualification)
+
+Actifs ; qualification instance réelle BLOQUÉE
+
+D12.11 constaté ; AUD-LIM-01
+
+D13 (livraison, inspection, documentation)
+
+Partiel : NORMAL STALE, signature test
+
+AUD-LIV-01, P-27
+
+Pour faciliter la lecture, les constats associés aux autres décisions sont décrits dans les sections techniques précédentes. Ils ne constituent pas une transcription des lignes manquantes de §39. La numérotation du rapport présente par ailleurs des divergences avec le cadrage original (par exemple Smart Resume étiqueté D05). Se référer aux exigences originales pour arbitrer, sans déduire une conformité par simple correspondance d'identifiants.
+
+40. Registre des anomalies observées
+
+16 anomalies reprises de l'audit de référence, fiches détaillées dans refont/audit-phases-1-2.md, section 12. Gravité d'origine conservée. Les priorités correctives proposées ultérieurement sont distinctes.
+
+ID
+
+Gravité d'origine
+
+Titre / mécanisme
+
+AUD-SEC-01
+
+P0
+
+Exposition de secret en journaux DEBUG, filtre incomplet ; hors périmètre correctif demandé, aucune valeur reproduite
+
+AUD-FONC-01
+
+P0 (externe selon audit)
+
+thinking=off annoncé, raisonnement consomme cap, content vide, completion_tokens=16384 ; étage causal non établi
+
+AUD-LIV-01
+
+P1
+
+NORMAL 13/12 05:53 antérieur à activation D03 14/12 16:53
+
+AUD-PERF-01
+
+P1
+
+ODS_REQUESTED_OUTPUT_TOKENS=16384 contre politique 81920, application.yml:62 écrasé par déploiement
+
+AUD-DIA-01
+
+P1
+
+LOCAL_SONAR échec sans diagnostic, DEVNULL/DISCARD, message générique
+
+AUD-ERR-01
+
+P1
+
+HTTP 500 INTERNAL_ERROR, pas de Logger ErrorHandler, non-OK gateway.ts sans debugLog, correlationId non persisté, divergence UI/job ; trois cas documentés plus deux signatures historiques non confirmées
+
+AUD-DUR-01
+
+P1
+
+Clé stockage dépend de URI, trois bases même workspace, 4 WAITING_APPROVAL inaccessibles depuis UI
+
+AUD-RES-01
+
+P2
+
+224 AuthorizationDeniedException sur dispatch ASYNC SSE, SecurityContext non propagé selon rapport
+
+AUD-RES-02
+
+P2
+
+Suspensions périodiques moniteur intégrité 60 s, attente 3 s déployée
+
+AUD-PROC-01
+
+P2
+
+Deux Gateways LISTENING simultanément, arrêt non déterministe managed.ts:309–325
+
+AUD-UX-01
+
+P2
+
+ODS_READY avant migration, MIGRATION_PENDING trompeur
+
+AUD-QUAL-01
+
+P2
+
+Application générée non validable : JaCoCo 0.8.12/class file v69, AbstractMethodError logback, data.sql avant schéma
+
+AUD-DEP-01
+
+P2
+
+Mort bridge sans ligne finale, VIBE_REQUEST_FAILED mappé génériquement DEPENDENCY_UNAVAILABLE ; cause de mort inconnue, job 2be53be6
+
+AUD-SEC-02
+
+P3
+
+Pas de test symlink réel dédié ; PathGuard.toRealPath présent
+
+AUD-LIM-01
+
+P3
+
+Qualification GUI/NORMAL réelle bloquée
+
+AUD-DOC-01
+
+P3
+
+Commande check-docs.cjs : mauvais cwd dans phase2-validation.md ; script dans vscode-extension/scripts/
+
+Répartition P0 x2, P1 x5, P2 x6, P3 x3. Aucune correction pendant inventaire.
+
+41. Contrôle de complétude de l'inventaire
+
+Objet
+
+Nombre annoncé
+
+Section
+
+Classes/fichiers Java main
+
+52 (2 contracts, 13 core, 37 Gateway)
+
+38.1
+
+Fichiers Java test
+
+26
+
+38.1
+
+Python
+
+36
+
+38.1
+
+TS src
+
+16 + 6 media
+
+38.1
+
+Fichiers test/outillage TS
+
+13 .cjs (~104 tests)
+
+38.1
+
+Endpoints Gateway
+
+27
+
+15
+
+Outils natifs
+
+13
+
+22
+
+MCP actifs
+
+0 observé
+
+23
+
+Tables SQLite
+
+14
+
+30
+
+Migrations
+
+H2 V1–V8, SQLite V1 consolidé
+
+29
+
+UI
+
+5 onglets + revue transversale
+
+14
+
+Anomalies
+
+16
+
+40
+
+Preuves
+
+34
+
+38.2
+
+Suites rejouées audit antérieur
+
+383 PASS / 0 FAIL
+
+35, P-34
+
+L'auteur annonce aucune section non remplie ; éléments inconnus marqués NON_VÉRIFIABLE/ABSENT/BLOQUÉ. Cependant, le nombre exact de méthodes Java, fonctions Python, noms des deux outils supplémentaires, schémas JSON complets et métriques détaillées par appel ne figurent pas dans les captures. La complétude du référentiel original demandé ne peut donc pas être prouvée par ces compteurs seuls.
+
+42. Limites et points non vérifiables
+
+Point
+
+Limite
+
+Qualification
+
+Versions exactes VS Code, Node, npm, TS, Maven
+
+Non relevées directement, builds non rejoués, GUI non pilotable
+
+NON_VÉRIFIABLE
+
+PRAGMA synchronous, busy_timeout, cache_size
+
+Pas de mesure des connexions actives fournie
+
+NON_VÉRIFIABLE
+
+Contenu détaillé bundle v10
+
+Dépôt séparé non fourni
+
+NON_VÉRIFIABLE (structure CODE)
+
+Propagation réelle thinking
+
+Backend/proxy non instrumentables depuis audit
+
+NON_VÉRIFIABLE
+
+Cause mort bridge et 500
+
+Diagnostic absent selon design
+
+NON_VÉRIFIABLE
+
+Payloads chiffrés
+
+Clé non utilisée, aucun déchiffrement
+
+BLOQUÉ volontairement
+
+GUI instance réelle VS Code
+
+Pas de pilotage graphique
+
+BLOQUÉ
+
+Contenu VSIX NORMAL après 13/12
+
+Non réinspecté octet par octet
+
+DÉDUIT (dates)
+
+ide_diagnostics, ide_symbols, correction_explain, project_instructions
+
+Présents registre, non rencontrés dans traces
+
+NON_OBSERVÉ
+
+conversation
+
+Une seule ligne au total, usage étendu non démontré
+
+NON_OBSERVÉ (usage étendu)
+
+43. Annexes — contrats JSON représentatifs
+
+Anonymisés. Exemple de frame bridge, une ligne stdin :
+
+{"id":"<req-uuid>","action":"complete","payload":{"messages":["..."],"tools":["..."],"max_tokens":16384,"stream":true}}
+
+Exemple de frame erreur, une ligne stdout :
+
+{"id":"<req-uuid>","error":{"code":"VIBE_REQUEST_FAILED","message":"..."}}
+
+Les tableaux messages et tools sont ici des marqueurs de structure, pas des exemples valides à envoyer tels quels. Codes constatés : MODEL_RESPONSE_TRUNCATED, DEPENDENCY_UNAVAILABLE, LOCAL_SCAN_FAILED, INTERNAL_ERROR, MIGRATION_PENDING. Mapping ErrorHandler.
+
+44. Annexes — schémas et empreintes
+
+Watermark politique v18, préfixe hash b2478ec6…, scope ai-policy:<url-gitlab-gouvernance>.
+
+Watermark harnais v10, préfixe hash 24345d61…, scope ai-harness:ods-ai-harness.
+
+managed.js VSIX installé : préfixe SHA-256 390cee9f…, identique au dépôt selon rapport.
+
+Commit 67d31b8 ; empreinte complète non reproduite pour éviter erreur de transcription.
+
+45. Glossaire
+
+Gateway : Spring Boot embarqué, orchestration, persistance, gouvernance.
+
+Moteur : processus Java, outils workspace, IPC JSON-RPC.
+
+Bridge : processus Python vibe_bridge.py, transport SDK mistral-vibe.
+
+Tour : requête LLM et traitement des outils demandés, selon définition documentaire.
+
+Job : unité persistée, QUEUED/RUNNING/WAITING_APPROVAL/SUCCEEDED/FAILED/CANCELLED/EXPIRED.
+
+readRef/baseHash : référence de lecture et empreinte de version exigée pour modification ; ne pas supposer qu'il s'agit de champs interchangeables.
+
+Fencing token : claim_generation, génération de claim pour détecter workers obsolètes.
+
+Watermark : version + hash ressource signée, anti-replay.
+
+Completion Guard : contrôle complétion avant terminaison.
+
+Smart Resume : reprise job non terminal depuis réponses persistées.
+
+46. Historique documentaire vs état actuel
+
+Affirmation historique
+
+État au 14/12
+
+SQLite livré avant 14/12
+
+Vrai pour code, faux pour activation (H2 forcé jusqu'au correctif du 14/12)
+
+Qualification graphique validée
+
+Playwright 32 PASS ; hôte VS Code réel BLOQUÉ
+
+Signature de production
+
+Clé test local-test-only, production pendante
+
+test_delivery
+
+Désactivé build.py:182,229, pas de test livraison automatique
+
+Benchmarks
+
+Non rejoués lors inventaire ; chiffres non réaffichés
+
+47. Conclusion
+
+L'inventaire établit selon son auteur l'état du produit sur 67d31b8 : architecture à quatre composants d'exécution (extension, Gateway, moteur Java, bridge Python), SQLite actif depuis le correctif D03 du 14/12, défaut de clé de stockage, harnais v10/politique v18 actifs, 13 outils natifs annoncés. Mécanismes D01–D13 présents et pour l'essentiel observés, mais fragilités concentrées sur le cap de sortie/raisonnement, le diagnostic serveur/bridge/scanner, la durabilité SQLite et la chaîne de livraison. Aucune correction appliquée pendant inventaire. Le rapport décrit et ne modifie pas.
+
+Annexe de reconstitution — couverture des sources photographiques
+
+Cette annexe a été ajoutée pour permettre de contrôler la reconstitution ; elle ne fait pas partie du rapport original. Les 55 fichiers sources sont les photos suivantes, par lots de réception (certaines montrent des passages qui se chevauchent) :
+
+Lot
+
+Fichiers photographiques
+
+Sections couvertes
+
+1
+
+14092, 14095, 14098, 14101, 14104, 14107, 14110, 14113, 14117, 14119
+
+1–7.3, schémas globaux/processus
+
+2
+
+14122, 14125, 14128, 14131, 14134, 14137, 14138, 14139, 14140, 14141
+
+7.4–10.9
+
+3
+
+14142, 14143, 14146, 14149, 14150, 14153, 14156, 14159, 14162, 14165
+
+10.4–18 (début)
+
+4
+
+14168, 14171, 14174, 14177, 14180, 14183, 14186, 14189, 14190, 14191
+
+18–29.3
+
+5
+
+14192, 14193, 14194, 14195, 14196, 14199, 14200, 14203, 14204, 14205
+
+29.3–39 (début)
+
+6
+
+14209, 14210, 14213, 14216, 14220
+
+39 (fin)–47
+
+Chaque numéro correspond au fichier .jpg de l'utilisateur. Les 47 titres sont représentés, mais les lignes intermédiaires de §39, les signatures complètes des méthodes, les schémas natifs et les métriques par appel ne sont pas disponibles dans les captures. Les diagrammes Mermaid sont redessinés en texte à partir des schémas photographiés, sans leur mise en page originale. Les qualifications de preuve sont rapportées et ne constituent pas une vérification indépendante du code. Pour toute correction, exiger validation du code et des traces exactes dans l'environnement d'entreprise.
