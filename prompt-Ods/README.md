@@ -11,6 +11,7 @@ Les prompts sont classés par sujet dans cet index. Les fichiers sources déjà 
 | [REWORK.TXT](REWORK.TXT) | Refactoring historique du harnais, optimisation et résilience | Original Git |
 | [0-prompt-plan](0-prompt-plan) | Plan d'exécution dynamique, épinglé, rétractable | Original Git |
 | [0-interface-discussion-RECONSTITUE.md](0-interface-discussion-RECONSTITUE.md) | Distinction utilisateur / LLM / outils natifs / MCP, streaming, plan, boutons, approbations | Reconstitution explicitement identifiée ; texte initial autonome non retrouvé |
+| [0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md](0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md) | Prompt ciblé : messages utilisateur, réponse LLM, exécution et résultats d'outils natifs/MCP | Reconstitution ciblée ; citation historique D11.8.9 et modalités complémentaires explicitement distinguées |
 
 Les exigences graphiques originales du bouton d'envoi et du plan, ainsi que l'obligation de préservation du rendu des messages et outils, figurent également dans la Phase 2 aux sections D11.8.1 à D11.8.9, D12.14 et D13.13. La reconstitution complète ces références, sans les remplacer.
 
