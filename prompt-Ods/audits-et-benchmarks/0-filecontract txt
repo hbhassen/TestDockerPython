@@ -1,0 +1,24 @@
+Réalise un audit technique en lecture seule des contrats de gestion des fichiers actuellement implémentés dans ODS-Entreprise, après les corrections de la Phase 1.
+
+Identifie et documente précisément :
+
+- Les outils de lecture, création, modification et suppression de fichiers exposés au LLM.
+- Leurs schémas, paramètres obligatoires et facultatifs, accompagnés d'exemples JSON conformes à l'implémentation réelle.
+- Le rôle et le cycle de vie de "readRef", "baseHash", "MISSING" et des autres paramètres.
+- La chaîne d'exécution complète, depuis l'appel du LLM jusqu'à l'application effective des modifications.
+- Les responsabilités respectives du LLM, de la Gateway, du bridge, de l'extension et du moteur d'application.
+- Les mécanismes de sécurité, d'intégrité, d'atomicité, de gestion des conflits et d'écriture incrémentale.
+- Les différences éventuelles de contrats entre les agents, les tâches et les onglets.
+- Les incohérences entre les prompts, les schémas d'outils et leurs implémentations.
+- Les implications des contrats actuels sur la consommation des tokens, le cache, la latence, la résilience, la complexité imposée au LLM et les performances.
+- Les mécanismes introduits pendant la Phase 1 qui interviennent dans ces opérations.
+
+Documente également les causes techniques des erreurs "READ_REF_INVALID" et "INVALID_JSON" observées dans le rapport "parcours-qualite-1112-soir.md".
+
+Pour chaque constat, fournis les références exactes aux fichiers, classes, méthodes et lignes de code. Distingue les faits vérifiés des hypothèses.
+
+Produis un rapport exhaustif et factuel dans "audit-file-contracts.md", accompagné des tableaux et diagrammes de séquence nécessaires.
+
+Ne réalise aucune comparaison avec des solutions externes. Ne propose aucune nouvelle architecture ni solution de correction. Ne modifie aucun fichier existant.
+
+L'objectif est exclusivement d'établir un état des lieux fidèle de l'implémentation actuelle.

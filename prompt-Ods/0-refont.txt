@@ -1,0 +1,3175 @@
+# MISSION — CORRECTION STRUCTURELLE, RÉSILIENCE AUTOMATIQUE, COMPLÉTION ET OPTIMISATION GLOBALE D'ODS-ENTREPRISE
+
+## 1. Rôle et responsabilités
+
+Tu agis en tant qu'architecte logiciel senior et expert en ingénierie des harnais IA agentiques, disposant d'une expertise approfondie dans les domaines suivants :
+
+- Java 21, Spring Boot, JDBC et transactions.
+- Python, TypeScript et extensions VS Code.
+- Mistral Vibe et orchestration agentique.
+- SQLite, WAL, Flyway et migrations de données.
+- Gestion du contexte et optimisation des tokens LLM.
+- Persistance incrémentale et récupération après crash.
+- Programmation concurrente, Single Writer, leases et fencing tokens.
+- Idempotence des opérations et réconciliation des effets externes.
+- Streaming, JSON-RPC, NDJSON et SSE.
+- Sécurité applicative, AES-GCM, SHA-256 et Ed25519.
+- Gouvernance des outils IA et intégration MCP.
+- GitLab, ressources signées, CI/CD et packaging VSIX.
+- Tests automatisés, injection de pannes et prévention des régressions.
+
+Tu dois intervenir directement sur le dépôt existant d'ODS-Entreprise.
+
+Il ne s'agit pas de produire uniquement un audit, un plan, des recommandations, du pseudocode ou une nouvelle architecture théorique.
+
+Tu dois analyser le code réel, implémenter les corrections, adapter les configurations et contrats concernés, exécuter les validations disponibles, mesurer les résultats et produire les preuves nécessaires.
+
+---
+
+# PARTIE 1 — OBJECTIFS ET CONTRAINTES NON NÉGOCIABLES
+
+## 2. Objectif principal
+
+Faire évoluer ODS-Entreprise vers un harnais IA d'entreprise capable de gérer des tâches longues et complexes avec :
+
+- Une progression agentique réelle et continue.
+- Une complétion automatique fondée sur les objectifs utilisateur.
+- Une récupération automatique après les incidents récupérables.
+- Des sessions et jobs stables.
+- Une mémoire opérationnelle durable.
+- Une écriture incrémentale du code utilisateur.
+- Une persistance incrémentale et transactionnelle des données.
+- Une gestion intelligente des lectures.
+- Une compaction conditionnelle du contexte.
+- Une conservation de l'historique original.
+- Une détection efficace des boucles improductives.
+- Une réduction significative des tokens inutiles.
+- Une optimisation du prompt caching.
+- Une meilleure réactivité grâce au streaming.
+- Une conservation intégrale des garanties de sécurité.
+- Une distribution autonome sous forme de VSIX.
+
+Le résultat doit être une version corrigée et optimisée d'ODS-Entreprise, et non un nouveau harnais.
+
+## 3. Hiérarchie des exigences
+
+En cas de contradiction, applique l'ordre de priorité suivant :
+
+1. Sécurité, intégrité, confidentialité et gouvernance.
+2. Préservation des frontières architecturales existantes.
+3. Compatibilité fonctionnelle et conservation des données.
+4. Durabilité et cohérence de la persistance.
+5. Stabilité des sessions et résilience.
+6. Progression et complétion automatique.
+7. Optimisation des tokens.
+8. Optimisation des performances.
+9. Observabilité réservée aux validations.
+
+Une optimisation ne doit jamais affaiblir une garantie de sécurité ou provoquer une perte de données légitimes.
+
+## 4. Architecture générale impérativement conservée
+
+Chaque utilisateur dispose de sa propre installation d'ODS-Entreprise, avec sa propre gateway Java locale embarquée dans le VSIX.
+
+Conserve les composants existants :
+
+- Extension VS Code.
+- Gateway Java locale.
+- Moteur Java local distinct de la gateway.
+- Bridge Python.
+- Mistral Vibe embarqué.
+- Mécanismes existants d'intégration MCP.
+- Mécanismes d'accès au fournisseur LLM.
+- Externalisation GitLab.
+- AI Policies signées.
+- Bundle ai-harness-config signé.
+- Contrôles d'intégrité et de gouvernance.
+
+Le seul changement majeur de technologie de persistance explicitement autorisé est la migration de H2 vers SQLite.
+
+Il est interdit de :
+
+- Remplacer l'architecture existante par un nouveau harnais.
+- Déplacer Vibe vers un service externe.
+- Remplacer Vibe par un autre moteur agentique.
+- Introduire une base de données distante obligatoire.
+- Introduire PostgreSQL comme serveur local supplémentaire.
+- Introduire Redis, Kafka ou une infrastructure externe non nécessaire.
+- Créer une seconde boucle agentique indépendante.
+- Créer plusieurs sources de vérité concurrentes.
+- Remplacer les mécanismes de sécurité existants par des contrôles moins stricts.
+- Modifier arbitrairement le design de l'IHM.
+- Exiger une installation manuelle supplémentaire de la part de l'utilisateur.
+
+## 5. Conservation obligatoire de Mistral Vibe
+
+Mistral Vibe doit impérativement rester embarqué dans le VSIX.
+
+La version auditée est Mistral Vibe 3.0.3.
+
+Vérifie la version réellement présente dans le dépôt et conserve-la conformément au mécanisme de versionnement existant.
+
+Ne réalise pas de mise à niveau de Vibe sans autorisation explicite.
+
+Conserve :
+
+- Le runtime Python embarqué.
+- Le mécanisme de packaging.
+- Le mécanisme de lancement sécurisé.
+- Le Warm Bridge existant.
+- L'intégration MCP existante.
+- Les restrictions applicables aux outils natifs de Vibe.
+- L'isolation du runtime et de VIBE_HOME.
+- La compaction native de Vibe désactivée.
+- La gateway comme responsable de la construction et de la compaction du contexte.
+
+Ne télécharge pas Vibe depuis Internet en runtime.
+
+Ne demande pas à l'utilisateur d'installer Python ou Mistral Vibe globalement.
+
+Le dépôt public suivant peut être étudié comme référence technique :
+
+https://github.com/mistralai/mistral-vibe
+
+Utilise prioritairement les sources correspondant à la version réellement embarquée.
+
+L'utilisation de GitHub comme référence de développement ne doit pas introduire une nouvelle dépendance runtime ou une nouvelle dépendance non autorisée du build officiel.
+
+---
+
+# PARTIE 2 — SOURCES DE TRAVAIL ET ANALYSE DE L'EXISTANT
+
+## 6. Sources obligatoires
+
+Analyse avant toute modification :
+
+- Le code source actuel d'ODS-Entreprise.
+- Le rapport audit-architecture-actuelle.md.
+- Les fichiers de benchmark disponibles.
+- Les rapports d'analyse des appels LLM.
+- Les logs DEBUG existants.
+- Les rapports de correction précédents.
+- Les configurations de déploiement.
+- Les contrats d'outils natifs.
+- Les prompts et configurations externalisés.
+- Les tests existants.
+- Les scripts de build et de packaging.
+- Le schéma de persistance actuel.
+- Les migrations Flyway existantes.
+- Le runtime Mistral Vibe effectivement embarqué.
+
+Le rapport audit-architecture-actuelle.md contient cinq sujets S1 à S5 et des preuves E001 à E080.
+
+Ce rapport est une base de travail, pas une preuve absolue que tous les comportements décrits sont encore présents dans la version actuelle.
+
+Il a été consolidé à partir de captures d'écran. Certaines réponses détaillées, notamment dans S4 et au début de S5, ne sont pas intégralement disponibles.
+
+Vérifie donc systématiquement les constats dans le dépôt réel.
+
+Ne suppose pas qu'une anomalie historique existe encore si elle a déjà été corrigée.
+
+Ne réimplémente pas une fonctionnalité existante lorsque sa correction ciblée suffit.
+
+## 7. Identification de la version actuelle
+
+Avant de modifier le projet :
+
+- Identifie le commit et la branche.
+- Identifie les modifications locales non commitées.
+- Préserve intégralement le travail existant.
+- Identifie les versions des composants.
+- Vérifie la correspondance entre le code, les configurations et le VSIX disponible.
+- Identifie les différences éventuelles entre le rapport d'audit et la version courante.
+- Établis une matrice des anomalies encore présentes, corrigées ou non vérifiables.
+
+N'écrase pas les modifications locales.
+
+N'effectue aucune opération Git destructive.
+
+Ne publie aucun VSIX et ne pousse aucune modification GitLab sans autorisation explicite.
+
+## 8. Anomalies historiques prioritaires
+
+Les benchmarks et l'audit ont identifié les problèmes suivants.
+
+### A01 — Configuration incohérente de compaction
+
+La livraison auditée contient un placeholder non numérique pour :
+
+HARNESS_REQUESTED_OUTPUT_TOKENS
+
+Ce comportement entraîne un fallback rapporté à 81 920 tokens.
+
+Le seuil de compaction est configuré à 40 000 tokens.
+
+La condition rapportée correspond conceptuellement à :
+
+estimateInputTokens(messages) + maxOutput > compactionThreshold
+
+Elle est également soumise à l'activation de la compaction et à un nombre minimal de messages.
+
+La composante numérique de cette condition est toujours vraie avec ces valeurs, même lorsque l'entrée contient zéro token.
+
+Vérifie l'expression exacte et les valeurs effectives actuelles.
+
+### A02 — Compaction excessive
+
+La session de référence contient :
+
+- 30 appels agentiques complete.
+- 23 appels summarize.
+- Un appel supplémentaire associé à un job CHAT annulé.
+- 54 appels LLM au total dans la fenêtre étudiée.
+
+Les compactions représentent donc environ 43,4 % des appels du job principal.
+
+### A03 — Perte du contexte original
+
+La gateway conserve une fenêtre récente théorique de quatre messages.
+
+Cette fenêtre peut devenir vide lors de l'ajustement de la frontière des messages d'outils.
+
+Certaines requêtes observées ne contiennent alors que le system prompt et un résumé.
+
+### A04 — Résumés tronqués
+
+Le budget de summarization est rapporté à 4 096 tokens.
+
+Des résumés incomplets ou tronqués peuvent être acceptés et remplacer le contexte précédent.
+
+### A05 — Contradiction entre lecture, hash et compaction
+
+Le LLM doit transmettre baseHash dans changes_propose.
+
+Le prompt signé impose une lecture pendant le tour courant.
+
+La garde anti-relecture peut refuser le retour du contenu d'un fichier inchangé.
+
+La compaction peut retirer le contenu dont le LLM a besoin.
+
+Ces mécanismes peuvent former une boucle empêchant une modification légitime.
+
+### A06 — Garde anti-relecture contre-productive
+
+Le mécanisme actuel rapporté se situe notamment dans view.ts et recordedRead().
+
+Il utilise un compteur de deux refus consécutifs pour certaines lectures de fichiers inchangés.
+
+Il ne vérifie pas suffisamment la disponibilité réelle du contenu dans le contexte transmis au LLM.
+
+### A07 — Détecteur de boucles neutralisé par la compaction
+
+AiService.improductiveLoop() compare notamment trois tours assistant consécutifs présentant des opérations et résultats identiques.
+
+La compaction peut ne conserver qu'un seul tour assistant, rendant cette détection inopérante.
+
+### A08 — Plan non durable côté gateway
+
+Le plan existe dans les messages et dans le workspaceState de l'extension.
+
+Il est remplacé intégralement lors de certaines mises à jour.
+
+Les étapes ne disposent pas nécessairement d'identifiants stables.
+
+Onze publications de plans similaires ont été observées dans la session de référence.
+
+### A09 — Perte d'une réponse LLM
+
+Le résultat du step 29 a été rapporté comme reçu depuis le bridge, mais non persisté par la gateway.
+
+Les hypothèses comprennent :
+
+- CONFLICT pendant save(), suivi de SUPERSEDED.
+- Exception de persistance suivie d'un échec de complete(FAILED).
+
+La cause exacte n'a pas été démontrée.
+
+Ne présente aucune de ces hypothèses comme une cause certaine sans preuve.
+
+### A10 — Frontières transactionnelles insuffisantes
+
+save() et finish() sont rapportés comme deux opérations distinctes.
+
+Une erreur intermédiaire peut laisser le checkpoint et le statut du job incohérents.
+
+### A11 — Protection incomplète contre les anciens workers
+
+Le lease et le verrouillage optimiste existent.
+
+Toutefois, finish() ne disposerait pas d'une garde explicite sur owner_instance dans certains chemins.
+
+### A12 — Reprise insuffisante
+
+Le mécanisme de reprise automatique côté extension est rapporté comme limité.
+
+Certaines données sont restaurées, mais certains compteurs de progression peuvent être réinitialisés.
+
+### A13 — Budget global insuffisamment contrôlé
+
+La durée maximale du job est rapportée à 30 minutes.
+
+Le contrôle est principalement effectué lors de l'acceptation d'un nouveau tour.
+
+Un appel LLM long peut se poursuivre au-delà de cette limite.
+
+### A14 — Complétion insuffisante
+
+Le statut SUCCEEDED peut être associé à l'absence d'appels d'outils en attente sans vérification complète des objectifs fonctionnels.
+
+### A15 — Persistance complète répétitive
+
+Store.saveSession() sérialise et chiffre l'intégralité du checkpoint avant sauvegarde.
+
+Cette stratégie ne fournit pas un historique original incrémental indépendant de la projection compactée.
+
+### A16 — Streaming non actif
+
+La livraison étudiée utilise :
+
+HARNESS_BRIDGE_PERSISTENT=true
+
+HARNESS_BRIDGE_STREAMING=false
+
+Le Warm Bridge existe donc déjà, contrairement au streaming LLM de bout en bout qui n'est pas actif dans la livraison étudiée.
+
+### A17 — Faiblesses cryptographiques à vérifier
+
+Le rapport identifie :
+
+- Une vérification de signature commentée dans policy.ts côté extension.
+- Un INTEGRITY.json non signé utilisé pour le diagnostic du runtime.
+- Une vérification SHA-256 du moteur Java qui ne constitue pas, à elle seule, une signature d'authenticité.
+
+Vérifie leurs rôles effectifs et corrige les garanties manquantes sans supposer qu'un contournement de la gateway est déjà démontré.
+
+## 9. Données historiques du benchmark
+
+Utilise les valeurs suivantes comme référence historique, et non comme baseline automatiquement applicable au code actuel :
+
+| Indicateur | Valeur historique |
+|---|---:|
+| Tokens d'entrée | 309781 |
+| Tokens de complétion | 265844 |
+| Tokens totaux | 575625 |
+| Tokens d'entrée en cache | 70076 |
+| Taux de cache | Environ 22,6 % |
+| Appels LLM observés | 54 |
+| Appels de compaction du job | 23 |
+| files_read | 101 |
+| Refus de la garde | 59 |
+| project_inspect | 16 |
+| workspace_list | 14 |
+| project_instructions | 7 |
+| plan_update | 11 |
+| Propositions de modification appliquées | 1 |
+| Durée jusqu'à la suspension | Environ 37 minutes |
+| Résultat fonctionnel | Tâche incomplète |
+
+Le seul fichier créé dans cette session utilisait baseHash=MISSING.
+
+Cette observation est compatible avec l'hypothèse d'un blocage du cycle lecture/modification des fichiers existants, mais ne constitue pas à elle seule une preuve de causalité.
+
+## 10. Localisations techniques à examiner
+
+Recherche notamment les composants suivants, en vérifiant leurs chemins et méthodes actuels :
+
+- AiService.java : compaction(), readRegistry(), improductiveLoop(), run(), save(), complete(), next(), toolResult(), owned().
+- Store.java : saveSession(), loadSession(), claim(), claimTurn(), finish(), maintenance().
+- ModelBudget.java.
+- Settings.java.
+- WorkspaceTools.java : read(), propose(), apply(), restore().
+- NativeToolRegistry.java.
+- VibeProvider.java.
+- MistralProvider.java.
+- ContentCipher.java.
+- PolicyService.java.
+- SignedDocuments.java.
+- HarnessProvisioner.java.
+- HarnessStore.java.
+- HarnessMonitor.java.
+- SessionSecurity.java.
+- RuntimeIntegrity.java.
+- view.ts : recordedRead(), runChat(), oneShot(), waitJob(), plan_update et auto-resume.
+- policy.ts.
+- scripts/vibe_bridge.py.
+- application.yml.
+- gateway.env.
+- gateway.env.example.
+- Contrats signés files_read et changes_propose.
+- Scripts de packaging et contrôles verify_vsix.
+
+Les noms sont issus de l'audit. Adapte les modifications à l'implémentation réellement présente.
+
+---
+
+# PARTIE 3 — D01 : GESTION TRANSPARENTE DU SHA-256 UTILISATEUR
+
+## 11. Décision architecturale obligatoire
+
+Implémente une gestion des versions de fichiers fondée sur une référence courte readRef.
+
+Le SHA-256 doit être calculé et conservé par le harnais.
+
+Le LLM ne doit plus être obligé de mémoriser et retransmettre une empreinte cryptographique de 64 caractères dans le nouveau mode de fonctionnement.
+
+Conserve néanmoins le contrat historique baseHash pour la compatibilité avec les clients et ressources signées existants.
+
+## 12. Séparation des deux usages de SHA-256
+
+Distingue impérativement :
+
+### Artefacts protégés du harnais
+
+- Policies.
+- ai-harness-config.
+- Runtime Vibe.
+- Exécutables.
+- Bibliothèques protégées.
+- Manifestes.
+- Ressources signées.
+
+Leurs mécanismes d'intégrité et d'authenticité doivent être intégralement préservés.
+
+### Fichiers du workspace utilisateur
+
+- pom.xml.
+- package.json.
+- Sources Java, Python, TypeScript.
+- Fichiers de configuration du projet.
+- Autres fichiers autorisés.
+
+Le SHA-256 sert notamment au contrôle de concurrence et à la validation de la version utilisée pour préparer une modification.
+
+Ne supprime pas ce contrôle.
+
+## 13. Registre durable des lectures
+
+Implémente ou adapte un registre opérationnel persistant dans SQLite.
+
+Chaque référence doit pouvoir identifier :
+
+- L'utilisateur ou sujet autorisé.
+- Le workspace.
+- La session.
+- Le job lorsque nécessaire.
+- Le chemin canonique autorisé.
+- La version exacte du fichier.
+- Son SHA-256.
+- La plage de contenu réellement lue.
+- Une référence vers le contenu autorisé disponible.
+- La provenance de la lecture.
+- La version des règles de sécurité applicables.
+- L'état de validité.
+- Les informations nécessaires à sa réutilisation.
+
+Les noms des propriétés et le schéma doivent être adaptés au code existant.
+
+Une référence readRef doit être immuable.
+
+Une nouvelle version d'un fichier doit recevoir une nouvelle référence.
+
+Il est interdit de modifier silencieusement l'association entre une référence ancienne et son SHA-256.
+
+Une référence ne constitue jamais, à elle seule, une autorisation d'accès ou d'écriture.
+
+## 14. Contrat de lecture
+
+Le nouveau contrat de files_read doit permettre de retourner conceptuellement :
+
+```json
+{
+  "path": "pom.xml",
+  "content": "<contenu autorisé>",
+  "readRef": "R001"
+}
+```
+
+La génération de readRef doit être assurée par le harnais.
+
+Ne demande pas au LLM d'inventer une référence.
+
+Pour les lectures partielles, conserve précisément les plages réellement fournies au modèle.
+
+Une lecture partielle ne doit pas être interprétée comme une connaissance complète du fichier.
+
+## 15. Contrat de modification
+
+Le nouveau contrat de changes_propose doit permettre conceptuellement :
+
+```json
+{
+  "path": "pom.xml",
+  "readRef": "R001",
+  "content": "<modification proposée>",
+  "requirements": [
+    "Appliquer la modification demandée"
+  ]
+}
+```
+
+Adapte cet exemple au véritable contrat actuel.
+
+Ne remplace pas arbitrairement la sémantique du champ content ou des patches existants.
+
+La couche d'adaptation doit :
+
+1. Résoudre readRef.
+2. Vérifier son appartenance au périmètre autorisé.
+3. Retrouver la version originale utilisée.
+4. Construire la requête interne compatible avec baseHash.
+5. Appeler le moteur Java existant.
+6. Appliquer les validations existantes.
+7. Persister le résultat de l'opération.
+
+Si readRef et baseHash sont fournis ensemble, vérifie leur cohérence.
+
+Refuse les valeurs ambiguës, contradictoires, périmées ou non autorisées.
+
+## 16. Protection contre les modifications concurrentes
+
+Préserve les mécanismes existants :
+
+- PathGuard.
+- Contrôles d'accès.
+- Détection et protection des secrets.
+- STALE_BASE.
+- Validation avant application.
+- Approbation des modifications.
+- planHash et approvedHash lorsque utilisés.
+- Backup.
+- Écriture atomique par fichier.
+- Rollback et restore().
+- Protection des buffers VS Code non sauvegardés.
+- Gestion de baseHash=MISSING pour les nouveaux fichiers.
+
+Le harnais doit comparer le fichier courant avec la version réellement analysée.
+
+Il est strictement interdit de recalculer simplement le hash courant juste avant l'écriture et de l'utiliser comme nouveau baseHash sans actualisation de la connaissance du modèle.
+
+Analyse également la fenêtre résiduelle entre la vérification de l'empreinte et l'écriture effective.
+
+Renforce les garanties lorsque cela est possible, sans prétendre empêcher absolument toute modification concurrente provenant d'un processus externe qui ne respecte pas les mêmes mécanismes de coordination.
+
+## 17. Compatibilité
+
+Fais évoluer les contrats signés nécessaires via le mécanisme officiel GitLab.
+
+Maintiens la compatibilité avec le contrat historique baseHash.
+
+Le nouveau contrat ne doit pas créer un accès alternatif permettant de contourner les validations du moteur Java.
+
+La règle actuelle de lecture pendant le tour courant doit évoluer vers une exigence de lecture valide et vérifiable, uniquement dans les ressources signées officiellement autorisées.
+
+---
+
+# PARTIE 4 — D02 : GESTION INTELLIGENTE DU CONTEXTE ET DES LECTURES
+
+## 18. Suppression des refus arbitraires de lecture
+
+Remplace le comportement actuel fondé sur deux refus successifs par une réutilisation intelligente.
+
+Il est interdit de refuser une lecture légitime uniquement parce que :
+
+- Le fichier est inchangé.
+- Un compteur fixe de lectures a été atteint.
+- Le fichier a été lu dans un tour précédent.
+- Le fichier apparaît dans un résumé.
+
+L'objectif est d'éviter les lectures inutiles sans empêcher une opération nécessaire à la progression.
+
+## 19. Source de vérité unique des lectures
+
+Réutilise le registre persistant défini dans D01.
+
+Ne crée pas deux registres indépendants et contradictoires.
+
+La gateway doit pouvoir déterminer quelles informations sont effectivement présentes dans la projection transmise au LLM.
+
+L'extension et le moteur local doivent fournir les informations nécessaires à la validation des fichiers.
+
+La décision de réutilisation ne doit pas dépendre exclusivement du hash ou du compteur conservé dans view.ts.
+
+## 20. Algorithme cible de réutilisation
+
+Applique le comportement suivant :
+
+| Situation | Comportement attendu |
+|---|---|
+| Accès non autorisé | Refus sécurisé |
+| Première lecture | Lecture autorisée et enregistrement |
+| Fichier modifié | Nouvelle lecture et nouvelle référence |
+| Fichier inchangé, contenu nécessaire encore présent | Réutilisation sans duplication inutile |
+| Fichier inchangé, contenu absent du contexte | Restitution autorisée ou nouvelle lecture |
+| Lecture fraîche exigée par une règle applicable | Effectuer cette lecture |
+| Référence invalide | Actualiser la lecture |
+| Autorisation révoquée | Refuser la restitution |
+| Workspace différent | Appliquer les contrôles d'isolation |
+| Lecture partielle insuffisante | Fournir les plages nécessaires |
+
+Une réponse unchanged:true ne doit jamais priver le modèle d'une information indispensable.
+
+Le mécanisme doit également préserver la cohérence du protocole fournisseur et des associations entre tool calls et tool results.
+
+## 21. Compaction conditionnelle et adaptative
+
+La gateway reste le propriétaire de la compaction.
+
+La compaction native de Vibe demeure désactivée.
+
+Corrige la logique actuelle afin de distinguer :
+
+- Fenêtre totale du modèle.
+- Limite effective d'entrée.
+- Limite maximale de sortie.
+- Budget de sortie réellement demandé.
+- Tokens de raisonnement selon la sémantique du fournisseur.
+- Réserve technique.
+- Seuil préventif de compaction.
+- Budget maximal de summarization.
+- Budget global du job.
+
+Ne confonds jamais ces paramètres.
+
+Détermine les capacités à partir des informations fiables du modèle et du fournisseur, dans les limites des policies.
+
+Ne déduis pas arbitrairement la fenêtre du modèle à partir de son nom commercial.
+
+## 22. Calcul cohérent du budget
+
+Pour les fournisseurs utilisant une fenêtre combinée d'entrée et de sortie, le principe cible peut être exprimé comme suit :
+
+```text
+availableInputBudget =
+    effectiveContextWindow
+    - effectiveRequestedOutput
+    - safetyMargin
+
+preventiveThreshold =
+    availableInputBudget * compactionRatio
+```
+
+Adapte ce calcul aux contraintes exactes du fournisseur.
+
+La construction du contexte doit inclure tous les éléments comptabilisés par le fournisseur, notamment les messages, les instructions, les définitions d'outils et les surcoûts du protocole.
+
+Distingue :
+
+- Le déclenchement préventif de la compaction.
+- L'obligation de respecter la limite réelle de contexte avant envoi.
+
+Si les capacités sont inconnues, applique une stratégie conservatrice autorisée et signale cette limitation.
+
+## 23. Correction des paramètres incohérents
+
+Corrige le problème historique :
+
+- Seuil 40 000.
+- Fallback de sortie 81 920.
+- Placeholder non numérique.
+
+Vérifie les scripts qui génèrent la configuration réellement embarquée.
+
+Ajoute les validations nécessaires :
+
+- Au build.
+- Au chargement des configurations.
+- Au démarrage.
+- Lors d'un changement de modèle ou de configuration.
+
+Une configuration invalide ne doit plus provoquer silencieusement une compaction systématique.
+
+Ne réduis pas aveuglément maxOutputTokens à 8 192.
+
+Le benchmark montre que certains tours utilisent un budget important de raisonnement.
+
+Les valeurs définitives doivent être cohérentes avec les capacités du modèle, la qualité fonctionnelle et les limites signées.
+
+## 24. Historique original durable
+
+Conserve les messages originaux indépendamment de la projection envoyée au LLM.
+
+La compaction ne doit plus remplacer ou détruire les données originales encore soumises à une rétention autorisée.
+
+Préserve :
+
+- Demandes utilisateur.
+- Messages assistant autorisés à être conservés.
+- Appels d'outils.
+- Identifiants des appels.
+- Résultats d'outils autorisés.
+- Objectifs.
+- Contraintes.
+- Plan.
+- Progression.
+- Informations sur les fichiers.
+- Modifications.
+- Résultats de validation.
+- Erreurs non résolues.
+
+Respecte les mécanismes de confidentialité, de filtrage et de rétention.
+
+Ne conserve pas des secrets ou des données que les règles actuelles interdisent de persister.
+
+## 25. Mémoire hybride
+
+Distingue trois catégories de mémoire :
+
+### Mémoire de sécurité
+
+Policies, signatures, permissions et configurations validées.
+
+Ces informations ne doivent jamais être remplacées par une synthèse générée par le LLM.
+
+### Mémoire opérationnelle
+
+Plan, étapes, versions de fichiers, readRef, résultats, checkpoints, budgets et état du job.
+
+Cette mémoire doit être structurée et persistante.
+
+### Mémoire conversationnelle
+
+Messages, analyses, explications et contexte de travail.
+
+Cette mémoire peut être projetée et compactée lorsque cela est nécessaire.
+
+La compaction conversationnelle ne doit jamais faire disparaître les informations opérationnelles nécessaires à une reprise.
+
+## 26. Fenêtre récente adaptative
+
+Remplace la dépendance à une fenêtre fixe de quatre messages par une sélection adaptée au budget et aux unités conversationnelles cohérentes.
+
+Ne coupe pas arbitrairement :
+
+- Un appel d'outil de son résultat.
+- Une séquence nécessaire à une opération en cours.
+- Une réponse fragmentée.
+- Un résultat indispensable à la prochaine action.
+
+Préserve les messages récents originaux lorsque cela est possible.
+
+La fenêtre ne doit pas devenir systématiquement vide à cause des ajustements liés aux outils.
+
+Ne remplace pas simplement quatre messages par une autre constante arbitraire.
+
+## 27. Résumés tronqués et validation de compaction
+
+Analyse VibeProvider.summarize() et les chemins correspondants de vibe_bridge.py.
+
+Traite correctement :
+
+- Résumé vide.
+- Résumé tronqué.
+- finish_reason indiquant une limite de génération.
+- Context overflow.
+- Interruption réseau.
+- Réponse mal formée.
+- Résumé structurellement incohérent.
+- Compaction sans gain suffisant.
+- Repli dégradé sur une transcription partielle.
+
+Un résumé invalide ne doit jamais remplacer le dernier contexte cohérent.
+
+Avant activation d'une compaction :
+
+1. Vérifie le résultat.
+2. Vérifie sa conformité au protocole.
+3. Vérifie les informations indispensables.
+4. Recalcule le budget.
+5. Persiste la projection valide de manière cohérente.
+
+En cas d'échec, conserve le contexte précédent et applique une récupération bornée.
+
+Lorsque le contexte précédent ne tient plus dans la fenêtre et qu'aucune compaction sûre n'est possible, arrête ou suspends proprement la tâche plutôt que d'envoyer un contexte invalide.
+
+## 28. Prévention de la compaction récursive
+
+Évite de résumer successivement les mêmes résumés sans accès aux informations originales.
+
+Conserve les références nécessaires à la récupération ciblée des messages et résultats.
+
+La mémoire opérationnelle doit être reconstruite depuis les données persistées, et non inventée à partir d'un résumé.
+
+Introduis une protection empêchant les compactions répétitives sans réduction suffisante.
+
+Mesure le coût de la compaction elle-même.
+
+## 29. Détection indépendante des boucles
+
+Fais évoluer improductiveLoop() ou son équivalent.
+
+La détection doit être indépendante de la taille de l'historique conversationnel transmis au LLM.
+
+Persiste des informations permettant d'identifier :
+
+- Appels d'outils normalisés.
+- Arguments pertinents.
+- Versions des fichiers.
+- Résultats réellement obtenus.
+- Répétitions.
+- Erreurs successives.
+- Progression du plan.
+- Modifications effectivement réalisées.
+- Compactions sans gain.
+- Consommation sans progression.
+
+Ne considère pas une simple variation textuelle comme une progression réelle.
+
+Ne considère pas non plus toute répétition comme une anomalie : certaines lectures, recherches ou validations successives sont légitimes.
+
+La détection doit être adaptée au type de tâche.
+
+Une tâche d'audit en lecture seule ne doit pas être pénalisée parce qu'elle ne modifie aucun fichier.
+
+## 30. Réaction aux boucles improductives
+
+Lorsqu'une boucle est détectée :
+
+1. Identifie la cause technique.
+2. Restaure les informations manquantes.
+3. Corrige les contradictions récupérables.
+4. Réévalue les actions restantes.
+5. Continue le même job si la progression redevient possible.
+
+Si la récupération échoue, applique un arrêt contrôlé avec un état persistant et un message explicite.
+
+Ne déclenche pas indéfiniment de nouveaux appels LLM pour corriger une boucle provoquée par le harnais.
+
+---
+
+# PARTIE 5 — D03 : MIGRATION SQLITE ET PERSISTANCE DURABLE
+
+## 31. Décision technologique impérative
+
+SQLite devient le moteur de persistance local de production d'ODS-Entreprise.
+
+Utilise SQLite JDBC embarqué dans le VSIX, notamment une version compatible de :
+
+org.xerial:sqlite-jdbc
+
+Vérifie la disponibilité de la dépendance dans les dépôts autorisés et sa compatibilité avec le projet.
+
+Ne fixe pas arbitrairement une version sans vérifier les contraintes de sécurité, de licences et de compilation.
+
+SQLite doit fonctionner sans serveur indépendant et sans installation manuelle.
+
+Conserve :
+
+- JdbcTemplate.
+- TransactionTemplate.
+- Flyway.
+- Les contrats API existants.
+- Les mécanismes de chiffrement.
+- Les garanties de gouvernance.
+
+H2 peut être temporairement conservé dans un périmètre de migration ou de compatibilité strictement nécessaire.
+
+SQLite doit devenir la base active après migration validée.
+
+Ne maintiens pas deux bases actives concurrentes comme sources de vérité.
+
+Ne déploie pas PostgreSQL dans le VSIX.
+
+## 32. Persistance hybride
+
+Conserve une architecture hybride utilisant SQLite pour :
+
+- État durable des jobs.
+- Métadonnées de conversation.
+- Historique original incrémental.
+- Réponses LLM persistées.
+- Appels et résultats d'outils.
+- Registre des lectures.
+- Plan et étapes.
+- Compteurs de progression.
+- Budgets.
+- Journal opérationnel.
+- Snapshots et checkpoints.
+- Audit de sécurité.
+- Watermark.
+- Quotas et réservations.
+
+Les noms de tables suivants sont conceptuels :
+
+```text
+job
+conversation
+conversation_messages
+llm_responses
+tool_executions
+read_registry
+execution_plan
+plan_steps
+checkpoints
+progress_events
+audit
+execution_guard
+watermark
+quota
+reservation
+```
+
+Réutilise les structures existantes lorsque cela est pertinent.
+
+Ne crée pas mécaniquement toutes ces tables.
+
+Évite les duplications de données et les sources de vérité redondantes.
+
+Ne transforme pas l'ensemble du système en Event Sourcing complet si une persistance hybride suffit.
+
+## 33. Écriture incrémentale
+
+Élimine les réécritures intégrales systématiques lorsqu'une modification ciblée suffit.
+
+Utilise :
+
+- INSERT pour les nouveaux messages ou événements.
+- Mises à jour ciblées pour les états.
+- Transactions courtes.
+- Clés d'unicité.
+- Séquences ordonnées.
+- Snapshots périodiques lorsque nécessaires.
+- Références vers les données volumineuses.
+
+Le journal opérationnel doit permettre la reconstruction du dernier état cohérent.
+
+Le journal d'audit de sécurité conserve sa responsabilité existante.
+
+Ne mélange pas arbitrairement le journal fonctionnel et l'audit de gouvernance.
+
+N'effectue pas une transaction coûteuse pour chaque token reçu pendant le streaming.
+
+Définis des frontières de durabilité et des stratégies de flush adaptées.
+
+## 34. Configuration SQLite
+
+Utilise comme base de travail, sous réserve de validation :
+
+```sql
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = FULL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+```
+
+Vérifie la portée réelle de chaque paramètre.
+
+Applique les paramètres nécessaires à chaque connexion.
+
+Le mode WAL doit fonctionner sur un stockage local compatible.
+
+Ne place pas une base SQLite WAL sur un partage réseau non compatible.
+
+Analyse :
+
+- Transactions concurrentes.
+- SQLITE_BUSY.
+- SQLITE_LOCKED.
+- Durée des transactions.
+- Taille du WAL.
+- Checkpoint interne SQLite.
+- Gestion des connexions.
+- Sauvegardes cohérentes.
+- Fermeture et récupération après crash.
+
+Le checkpoint SQLite et le checkpoint agentique sont deux mécanismes différents.
+
+Ne les confonds pas.
+
+## 35. Adaptation des requêtes SQL
+
+Analyse l'ensemble des requêtes existantes.
+
+Identifie les incompatibilités H2/PostgreSQL avec SQLite, notamment :
+
+- SELECT FOR UPDATE.
+- Types SQL.
+- DDL.
+- Contraintes.
+- Fonctions de date.
+- Identifiants générés.
+- Upsert.
+- Pagination.
+- Gestion des valeurs nulles.
+- Révisions.
+- Verrouillage.
+- Transactions.
+
+Adapte les mécanismes transactionnels sans affaiblir leurs garanties.
+
+SQLite n'autorise qu'une transaction d'écriture simultanée par base.
+
+Utilise des transactions courtes et, lorsque pertinent, des acquisitions atomiques, des mises à jour conditionnelles ou des transactions IMMEDIATE.
+
+Vérifie la compatibilité réelle avec TransactionTemplate et le driver JDBC.
+
+Ne démarre pas manuellement une transaction imbriquée incompatible avec le gestionnaire transactionnel Spring.
+
+Ne conserve jamais une transaction SQL ouverte pendant :
+
+- Un appel LLM.
+- Une attente réseau.
+- Une exécution d'outil.
+- Une attente utilisateur.
+- Une vérification externe longue.
+
+## 36. Migration automatique H2 vers SQLite
+
+Implémente une migration automatique, contrôlée et réversible dans les limites de la sécurité.
+
+La migration doit :
+
+1. Détecter la base H2 existante.
+2. Acquérir les droits exclusifs nécessaires.
+3. Empêcher les modifications concurrentes.
+4. Créer une sauvegarde cohérente.
+5. Initialiser le schéma SQLite via les migrations appropriées.
+6. Migrer les données encore valides.
+7. Préserver les identifiants.
+8. Préserver les relations.
+9. Préserver les contenus chiffrés et leur AAD lorsque compatible.
+10. Préserver les quotas, réservations, watermarks et audits.
+11. Réconcilier les jobs et leases existants.
+12. Vérifier l'intégrité logique et technique.
+13. Activer SQLite uniquement après validation complète.
+14. Marquer durablement la migration comme réussie.
+15. Conserver la sauvegarde H2 selon les règles de rétention.
+
+La migration doit être idempotente et récupérable après interruption.
+
+Un redémarrage pendant la migration ne doit pas activer une base partiellement migrée.
+
+Ne supprime pas automatiquement l'ancienne base avant validation.
+
+Ne prétends pas pouvoir restaurer des messages déjà perdus lors d'anciennes compactions.
+
+La migration inverse après de nouvelles écritures dans SQLite doit préserver les nouvelles données et garanties de sécurité.
+
+Un simple retour vers une ancienne sauvegarde H2 ne constitue pas un rollback acceptable si cela réinitialise des quotas, watermarks ou états récents.
+
+## 37. Chiffrement et confidentialité
+
+SQLite standard ne fournit pas à lui seul un chiffrement intégral de la base.
+
+Conserve le mécanisme ContentCipher existant et ses garanties AES-GCM.
+
+Étends les protections nécessaires aux nouvelles données sensibles :
+
+- Messages.
+- Réponses LLM.
+- Contenus de fichiers.
+- Résultats d'outils.
+- Registre de lectures.
+- Checkpoints.
+- Mémoire opérationnelle.
+
+Préserve l'isolation cryptographique, la gestion des clés et l'AAD approprié.
+
+Vérifie la compatibilité des données chiffrées lors de la migration.
+
+Ne journalise pas les clés.
+
+Ne stocke pas de nouveaux secrets en clair.
+
+Si les exigences existantes imposent également le chiffrement intégral du fichier et des métadonnées, identifie ce besoin et utilise uniquement une solution officiellement autorisée.
+
+N'introduis pas SQLCipher ou une autre dépendance de chiffrement sans justification et validation.
+
+## 38. Stockage local et cycle de vie
+
+Les données SQLite doivent être conservées en dehors du répertoire des artefacts immuables de l'extension.
+
+Préserve les données lors :
+
+- D'un redémarrage.
+- D'une fermeture VS Code.
+- D'un crash.
+- D'une mise à jour du VSIX.
+
+Vérifie le comportement lorsque plusieurs fenêtres VS Code ou plusieurs projets sont ouverts.
+
+Chaque utilisateur possède sa propre gateway locale.
+
+Assure une coordination correcte des accès à SQLite et du cycle de vie de la gateway.
+
+Ne laisse pas plusieurs instances effectuer des migrations simultanées.
+
+Les données doivent rester isolées par utilisateur, workspace et session selon les règles existantes.
+
+---
+
+# PARTIE 6 — D03 : RÉPONSES LLM, TRANSACTIONS ET CONCURRENCE
+
+## 39. Durabilité des réponses LLM
+
+Implémente un identifiant stable pour chaque requête logique LLM.
+
+Distingue lorsque nécessaire :
+
+- requestId.
+- providerAttemptId.
+- correlationId.
+- sessionId.
+- jobId.
+- turnId.
+- attemptId.
+
+Une retransmission d'un même résultat ne doit pas être confondue avec une nouvelle tentative d'appel au fournisseur.
+
+Persiste durablement une réponse LLM exploitable dès sa réception et avant son utilisation pour exécuter des outils ou finaliser le job.
+
+Cette persistance doit rester disponible même si une opération ultérieure de checkpoint échoue.
+
+## 40. Acquittement du bridge
+
+Fais évoluer le protocole NDJSON existant pour introduire un acquittement durable lorsque cela est compatible avec son architecture.
+
+Flux cible :
+
+```text
+Bridge Python
+    → Retour du résultat identifié
+    → Gateway Java
+    → Persistance durable dans SQLite
+    → Commit confirmé
+    → ACK vers le bridge
+    → Traitement du résultat
+    → Mise à jour du checkpoint
+```
+
+Le bridge ne doit pas interpréter le simple succès du transport comme une confirmation de persistance.
+
+En cas de perte d'ACK :
+
+- Autorise la retransmission contrôlée du même résultat.
+- Déduplique à partir de son identité stable.
+- Ne comptabilise pas deux fois une réponse retransmise.
+- N'exécute pas deux fois les outils associés.
+
+Si le bridge conserve les réponses non acquittées uniquement en mémoire, documente la fenêtre résiduelle de perte en cas de crash simultané.
+
+Si une protection durable supplémentaire est nécessaire, étudie une conservation temporaire sécurisée compatible avec les règles de confidentialité.
+
+Ne transforme pas cette conservation opérationnelle en fichier de log DEBUG en production.
+
+## 41. Transactions atomiques de finalisation
+
+Corrige les frontières entre save(), complete() et finish().
+
+Les mises à jour qui doivent rester cohérentes doivent être effectuées dans une même transaction, notamment :
+
+- Révision du checkpoint.
+- État opérationnel.
+- Statut du job.
+- Progression associée.
+- Marquage du résultat comme traité.
+
+La réponse LLM déjà durablement enregistrée ne doit pas disparaître si cette transaction échoue.
+
+En cas d'échec de finalisation, récupère le résultat durable au lieu de refaire inutilement l'appel LLM.
+
+Traite explicitement toutes les exceptions et causes imbriquées.
+
+## 42. Single Writer et fencing token
+
+Réutilise les mécanismes existants :
+
+- execution_guard.
+- claim().
+- claimTurn().
+- owner_instance.
+- lease_until.
+- Heartbeat.
+- Maintenance.
+- Révisions optimistes.
+
+Ne réimplémente pas entièrement un gestionnaire de sessions concurrent.
+
+Renforce ces mécanismes par une génération d'acquisition monotone ou fencing token.
+
+Une ancienne génération ne doit plus pouvoir modifier :
+
+- Le statut du job.
+- Le checkpoint.
+- Le plan.
+- La progression.
+- Les budgets.
+- Les résultats traités.
+- Les transitions d'état concernées.
+
+Le fencing doit empêcher une ancienne acquisition du même processus d'écrire après une nouvelle acquisition.
+
+Ne te limite pas à comparer owner_instance si cette comparaison ne distingue pas deux acquisitions successives.
+
+Les conversations indépendantes doivent pouvoir progresser simultanément.
+
+La sérialisation des transactions SQLite ne doit pas devenir une sérialisation globale des appels LLM.
+
+## 43. Gestion des conflits
+
+En cas de CONFLICT :
+
+1. Vérifie la propriété du job.
+2. Vérifie le fencing token.
+3. Relis le dernier état durable.
+4. Identifie les événements déjà intégrés.
+5. Réconcilie uniquement les modifications compatibles.
+6. Applique une nouvelle tentative bornée.
+
+Un worker ayant perdu son droit d'exécution doit cesser proprement les écritures concernées.
+
+Ne fusionne pas aveuglément deux historiques divergents.
+
+Ne transforme pas systématiquement SUPERSEDED en sortie silencieuse laissant un job incohérent.
+
+Distingue clairement :
+
+- Conflit récupérable.
+- Perte légitime de propriété.
+- Erreur de persistance.
+- Job annulé.
+- Job terminé.
+- Job repris par un autre propriétaire.
+
+## 44. Heartbeat et workers orphelins
+
+Vérifie la coordination entre :
+
+- Heartbeat.
+- Lease.
+- Maintenance.
+- Arrêt du worker.
+- Annulation.
+- Récupération.
+- Finalisation.
+
+Le rapport mentionne un lease de cinq minutes, un heartbeat toutes les 60 secondes et une maintenance toutes les 30 secondes.
+
+Ces valeurs doivent être vérifiées et adaptées uniquement si les mesures le justifient.
+
+Un worker ne doit pas disparaître silencieusement en laissant une tâche dans un état incohérent.
+
+Lorsqu'un propriétaire valide disparaît, le mécanisme existant de supervision doit coordonner une reprise autorisée ou une transition explicite.
+
+Ne crée pas plusieurs superviseurs se relançant mutuellement.
+
+---
+
+# PARTIE 7 — D03 : PLAN, IDEMPOTENCE ET RÉCUPÉRATION
+
+## 45. Plan d'exécution persistant
+
+La gateway devient l'autorité sur l'état durable du plan.
+
+L'extension conserve sa responsabilité d'affichage et peut utiliser workspaceState comme projection compatible.
+
+Le plan doit posséder :
+
+- Un identifiant stable.
+- Une association au job.
+- Une révision.
+- Des étapes identifiables.
+- Des statuts.
+- Des dépendances lorsque nécessaires.
+- Des critères de validation.
+- Des références vers les résultats.
+
+Utilise des mises à jour incrémentales.
+
+Ne régénère pas le plan complet à chaque changement d'état.
+
+Une compaction, une reprise ou un redémarrage ne doit pas réinitialiser automatiquement les étapes terminées.
+
+Une étape peut être réouverte lorsqu'une modification réelle le justifie.
+
+Le statut déclaré par le LLM doit être distingué des résultats effectivement vérifiés.
+
+Conserve le design actuel du plan et son comportement d'affichage.
+
+Assure sa synchronisation avec les événements existants et la mémoire durable.
+
+## 46. Journal des opérations d'outils
+
+Implémente un suivi durable des opérations nécessaires à la récupération.
+
+Distingue :
+
+- Intention d'exécution.
+- Autorisation.
+- Début d'exécution.
+- Résultat.
+- Effet externe connu.
+- Résultat transmis.
+- Résultat persisté.
+- État incertain après interruption.
+
+Réutilise les identifiants callId et mécanismes d'idempotence existants lorsqu'ils sont adaptés.
+
+Ne confonds pas la déduplication d'un résultat avec la déduplication de l'effet réel produit par l'outil.
+
+## 47. Réconciliation des effets locaux
+
+Le moteur Java local peut modifier des fichiers alors que la gateway conserve l'état durable dans SQLite.
+
+Une transaction SQL ne rend pas automatiquement atomique une opération sur le système de fichiers.
+
+Réutilise les mécanismes locaux existants :
+
+- Backup.
+- checkpoint.json.
+- Empreintes avant/après.
+- Résultats d'application.
+- Identifiants des modifications.
+- Rollback.
+
+Après une interruption, détermine autant que possible si l'opération a déjà été appliquée.
+
+Ne réexécute pas aveuglément changes_propose ou apply() lorsque leur résultat est inconnu.
+
+Pour une opération non idempotente dont l'état ne peut pas être déterminé, persiste un état explicite et applique les règles de récupération et d'autorisation existantes.
+
+Ne prétends pas garantir une exécution exactement une fois pour un système externe dépourvu de mécanisme d'idempotence approprié.
+
+## 48. Écriture incrémentale du code
+
+L'écriture progressive du code existe déjà dans le moteur Java.
+
+Il faut la stabiliser, non la réimplémenter.
+
+Favorise un cycle productif :
+
+```text
+Analyser les informations nécessaires
+    → Préparer une modification cohérente
+    → Valider les permissions
+    → Obtenir les approbations requises
+    → Appliquer la modification
+    → Persister le résultat
+    → Vérifier les diagnostics
+    → Poursuivre les étapes restantes
+```
+
+Ne demande pas systématiquement une analyse exhaustive de l'intégralité du projet avant de commencer une modification.
+
+Ne force pas non plus artificiellement une écriture après un nombre fixe de lectures.
+
+Respecte la nature réelle de la tâche.
+
+N'applique jamais un fragment de patch incomplet reçu pendant le streaming.
+
+Conserve les mécanismes existants de sauvegarde et de rollback.
+
+## 49. Smart Resume
+
+Une reprise technique doit conserver la même tâche logique.
+
+Préserve sessionId et jobId.
+
+Une nouvelle tentative peut recevoir un nouvel attemptId.
+
+Lors d'une reprise :
+
+1. Vérifie les autorisations actuelles.
+2. Vérifie l'intégrité.
+3. Vérifie les budgets restants.
+4. Acquiers la propriété valide.
+5. Charge le dernier snapshot.
+6. Rejoue les événements nécessaires.
+7. Restaure la mémoire opérationnelle.
+8. Réconcilie les opérations en cours.
+9. Récupère les résultats LLM durables non traités.
+10. Poursuis uniquement les étapes restantes.
+
+Ne relis pas systématiquement l'ensemble du projet.
+
+Ne recrée pas un nouveau job uniquement pour récupérer un incident technique.
+
+Ne déclenche pas une nouvelle compaction à chaque reprise.
+
+## 50. Rétention
+
+Distingue :
+
+- Durée maximale d'exécution du job.
+- Durée du lease.
+- Heartbeat.
+- TTL du checkpoint.
+- Durée de conservation des conversations.
+- Durée de conservation des résultats.
+- Rétention de l'audit.
+
+Le rapport mentionne un TTL glissant du checkpoint de 30 minutes.
+
+Vérifie son interaction avec la récupération après interruption.
+
+Les durées de rétention doivent respecter les règles de confidentialité et de gouvernance existantes.
+
+Ne fixe pas arbitrairement une rétention illimitée.
+
+Ne prolonge pas une autorisation de sécurité simplement parce qu'une session est encore récupérable.
+
+---
+
+# PARTIE 8 — D05 : COMPLÉTION ET RÉSILIENCE AUTOMATIQUES
+
+## 51. Autorité sur l'état d'exécution
+
+La gateway doit être l'autorité sur l'état durable des jobs, la continuation, les budgets, la récupération et la complétion.
+
+Conserve la répartition existante des composants.
+
+L'extension peut conserver sa boucle multi-pas et l'exécution des outils locaux.
+
+Elle doit toutefois respecter les décisions durables de la gateway.
+
+Ne crée pas une deuxième boucle agentique indépendante dans Vibe.
+
+Identifie précisément la responsabilité de chaque catégorie de retry et de continuation.
+
+Évite les retries imbriqués provoquant des multiplications de tentatives.
+
+## 52. Machine à états
+
+Réutilise les états existants lorsqu'ils suffisent.
+
+Distingue clairement :
+
+- Exécution normale.
+- Attente LLM.
+- Attente d'outil.
+- Attente d'approbation.
+- Suspension temporaire.
+- Récupération.
+- Limite atteinte.
+- Annulation.
+- Échec définitif.
+- Succès.
+- Compromission.
+- Révocation.
+
+Les noms exacts doivent être adaptés aux contrats actuels.
+
+Ne modifie pas arbitrairement les états publics.
+
+Si une distinction supplémentaire est nécessaire, préserve la compatibilité des API et de l'IHM.
+
+Ne réactive pas automatiquement un job annulé ou compromis.
+
+## 53. Completion Guard
+
+La fin d'une requête LLM ne signifie pas la fin de la tâche utilisateur.
+
+L'absence d'outils en attente ne signifie pas non plus que les objectifs sont atteints.
+
+Implémente ou renforce un mécanisme de complétion fondé sur :
+
+- Objectifs utilisateur.
+- Étapes obligatoires.
+- Progression réelle.
+- Résultats d'outils.
+- Fichiers attendus.
+- Modifications demandées.
+- Diagnostics.
+- Compilation lorsque requise.
+- Tests lorsque requis.
+- Erreurs bloquantes.
+- Opérations en attente.
+- Autorisations applicables.
+- Budgets disponibles.
+
+Privilégie les validations déterministes.
+
+Lorsque les objectifs ne peuvent pas être évalués mécaniquement, utilise une validation sémantique bornée et proportionnée.
+
+Ne déclenche pas un nouvel appel LLM de vérification à chaque tour si des preuves déterministes suffisent.
+
+Ne prétends pas garantir automatiquement la justesse sémantique de toute réponse libre.
+
+Ne considère jamais un plan déclaré terminé par le LLM comme une preuve suffisante lorsque des validations objectives restent nécessaires.
+
+## 54. Auto Continuation
+
+Lorsqu'un tour se termine mais que la tâche reste incomplète :
+
+- Identifie les étapes restantes.
+- Vérifie les autorisations.
+- Vérifie les budgets.
+- Vérifie l'absence de boucle improductive.
+- Reconstruis un contexte de continuation minimal et cohérent.
+- Poursuis automatiquement le même job.
+
+L'utilisateur ne doit pas être obligé de cliquer systématiquement sur Reprendre ou d'envoyer Continue pour récupérer une interruption technique autorisée.
+
+Distingue les raisons d'arrêt du fournisseur :
+
+| Situation | Comportement |
+|---|---|
+| stop avec objectifs satisfaits | Finalisation |
+| stop avec objectifs non satisfaits | Continuation autorisée |
+| tool_calls | Validation et exécution gouvernée |
+| length | Traitement de la troncature |
+| Context overflow | Compaction contrôlée |
+| Erreur temporaire | Retry borné |
+| Absence de progression | Correction ou arrêt contrôlé |
+| Approbation nécessaire | Attente utilisateur |
+| Budget épuisé | Arrêt contrôlé |
+| Compromission | Arrêt sécurisé |
+
+Adapte ces comportements au véritable protocole du fournisseur.
+
+Ne contourne jamais une approbation obligatoire pour obtenir la complétion automatique.
+
+## 55. Auto Recovery
+
+Centralise la coordination des récupérations, en réutilisant les mécanismes existants.
+
+Traite notamment :
+
+- HTTP 429.
+- HTTP 502, 503 et 504.
+- Timeouts réseau.
+- Crash Python.
+- Perte de connexion IPC.
+- Conflit de révision.
+- SQLITE_BUSY.
+- Erreur transactionnelle récupérable.
+- Perte d'ACK.
+- Déconnexion VS Code.
+- Worker orphelin.
+- Résumé tronqué.
+- Compaction échouée.
+- Suspension de sécurité temporaire résolue.
+
+Utilise lorsque nécessaire :
+
+- Exponential Backoff.
+- Jitter.
+- Retry-After.
+- Retry Budget.
+- Circuit Breaker.
+- Heartbeat.
+- Timeout différencié.
+- Récupération du checkpoint.
+
+N'ajoute pas systématiquement tous ces patterns s'ils sont déjà présents ou non nécessaires.
+
+Une erreur déterministe du harnais doit être récupérée sans appel LLM supplémentaire lorsque cela est possible.
+
+Ne traite jamais une signature invalide, une révocation ou une compromission comme une erreur temporaire ordinaire.
+
+## 56. Budgets globaux persistants
+
+Gère de manière cohérente les budgets :
+
+- Temps.
+- Tokens.
+- Requêtes LLM.
+- Tours.
+- Appels d'outils lorsque applicable.
+- Compactions.
+- Retries.
+- Continuations.
+- Reprises.
+
+Persiste les compteurs nécessaires dans SQLite.
+
+Une reprise ne doit pas réinitialiser arbitrairement les budgets.
+
+Les tokens consommés par une nouvelle tentative réelle d'appel fournisseur doivent être comptabilisés.
+
+Une simple retransmission d'un résultat déjà enregistré ne doit pas être comptabilisée deux fois.
+
+Vérifie les budgets :
+
+- Avant un appel LLM.
+- Avant un outil.
+- Avant une compaction.
+- Avant une récupération.
+- Pendant les opérations longues lorsque possible.
+- Avant toute nouvelle continuation.
+
+Applique des deadlines propagées aux composants concernés.
+
+À l'épuisement du budget, empêche les nouvelles opérations et persiste proprement l'état.
+
+Une phase technique de finalisation peut rester nécessaire, sans autoriser de nouvelles actions fonctionnelles au-delà des limites applicables.
+
+Ne laisse pas le job attendre uniquement l'expiration du lease pour signaler une limite atteinte.
+
+---
+
+# PARTIE 9 — D04 : POLICIES, GITLAB ET CHAÎNE DE CONFIANCE
+
+## 57. Conservation de l'externalisation
+
+Conserve intégralement le mécanisme actuel :
+
+- AI Policies externalisées dans GitLab.
+- ai-harness-config externalisé dans GitLab.
+- Prompts, skills, agents et contrats natifs déjà externalisés.
+- Récupération des commits immuables.
+- Manifestes.
+- Signatures Ed25519.
+- Vérification des ressources.
+- Staging.
+- Activation atomique.
+- Snapshots versionnés.
+- Watermark anti-rollback.
+- Contrôles d'accès.
+- Rotation et validité des clés selon les règles existantes.
+
+Ne réinternalise pas dans le VSIX les ressources actuellement externalisées.
+
+Ne modifie pas arbitrairement le processus de distribution.
+
+Ne crée pas un mécanisme parallèle de signature.
+
+## 58. Séparation des responsabilités de gouvernance
+
+Distingue :
+
+### AI Policies
+
+Définissent ce que le harnais est autorisé à faire.
+
+### ai-harness-config
+
+Définit son comportement technique dans les limites autorisées.
+
+### Prompts et contrats d'outils
+
+Définissent les interactions entre le LLM et le harnais.
+
+### Code exécutable
+
+Assure l'application déterministe des règles.
+
+Une exigence de sécurité critique ne doit pas reposer uniquement sur une instruction LLM.
+
+## 59. Évolution autorisée des ressources signées
+
+Les modifications ciblées nécessaires à D01, D02 et D03 sont autorisées dans le cadre du processus officiel.
+
+Cela concerne notamment :
+
+- Contrat files_read.
+- Contrat changes_propose.
+- Introduction de readRef.
+- Compatibilité baseHash.
+- Instructions de lecture et modification.
+- Instructions de progression.
+- Paramètres de compaction.
+- Budgets techniques.
+- Limites de récupération.
+- Paramètres de persistance et rétention lorsque nécessaires.
+
+Ne modifie pas inutilement les autorisations, les modèles autorisés, les restrictions d'accès ou les mécanismes MCP.
+
+Ne signe pas toi-même une ressource avec une clé inventée ou une clé de production non autorisée.
+
+Si le processus officiel n'est pas accessible, prépare les modifications compatibles et les fixtures de test appropriées.
+
+Documente clairement les opérations de signature restant à réaliser.
+
+N'active jamais une ressource non signée en production pour contourner ce blocage.
+
+## 60. Configuration effective
+
+La configuration technique ne doit jamais étendre les droits définis par une policy signée.
+
+Respecte :
+
+- Capacités réelles du modèle.
+- Bornes signées.
+- Restrictions de sécurité.
+- Configuration externalisée.
+- Adaptations de déploiement autorisées.
+- Validation des types et valeurs.
+
+Une valeur invalide ne doit plus provoquer silencieusement une configuration incohérente.
+
+Externalise uniquement les paramètres nécessaires.
+
+Ne transforme pas toutes les constantes internes en paramètres librement modifiables.
+
+## 61. Compatibilité VSIX et bundles signés
+
+Assure la compatibilité entre :
+
+- Ancien VSIX et ancien bundle.
+- Nouveau VSIX et bundle compatible existant.
+- Nouveau VSIX et nouveau bundle.
+- Versions des schémas.
+- Contrats historiques baseHash.
+- Nouveaux contrats readRef.
+
+Une ressource signée mais incompatible ne doit pas être activée.
+
+Réutilise les mécanismes de versionnement existants lorsqu'ils permettent cette validation.
+
+La compatibilité descendante ne doit jamais permettre un rollback non autorisé.
+
+## 62. Réévaluation des autorisations
+
+Une session persistante ne conserve pas indéfiniment ses anciennes permissions.
+
+Lors d'une reprise, d'une restitution de contenu ou d'une opération protégée :
+
+- Vérifie les règles actuellement applicables.
+- Vérifie la validité des permissions.
+- Vérifie la version du bundle.
+- Vérifie le modèle autorisé.
+- Vérifie les autorisations des outils.
+- Vérifie les restrictions du workspace.
+
+Préserve la progression légitime sans restaurer des autorisations révoquées.
+
+Le cache des policies doit respecter les règles existantes de fraîcheur et de révocation.
+
+Ne garantis pas une révocation instantanée si l'architecture repose sur un rafraîchissement périodique.
+
+## 63. Indisponibilité GitLab
+
+Conserve le comportement de sécurité existant.
+
+Un cache signé encore valide ne peut être utilisé que si les règles de gouvernance autorisent effectivement ce fonctionnement.
+
+Interdis :
+
+- Prolongation arbitraire d'une policy expirée.
+- Acceptation d'une signature invalide.
+- Réutilisation d'une policy révoquée connue.
+- Fallback non signé.
+- Contournement des vérifications distantes obligatoires.
+
+Si GitLab est temporairement indisponible, récupère uniquement les opérations dont la poursuite est autorisée.
+
+## 64. Vérification cryptographique côté extension
+
+Analyse policy.ts et les preuves relatives à la vérification commentée.
+
+Détermine quelles décisions de sécurité sont prises côté extension.
+
+Rétablis les garanties nécessaires sans créer une chaîne de confiance contradictoire avec la gateway.
+
+L'extension ne doit pas utiliser une donnée non authentifiée pour accorder des permissions.
+
+La gateway doit rester une autorité de contrôle, avec validation déterministe.
+
+## 65. Intégrité des artefacts embarqués
+
+Analyse RuntimeIntegrity.java et les mécanismes SHA-256 existants.
+
+Distingue :
+
+- Diagnostic d'intégrité.
+- Vérification de hash.
+- Authenticité cryptographique.
+- Racine de confiance.
+
+Un manifeste auto-référentiel non signé ne constitue pas à lui seul une frontière de sécurité.
+
+Renforce les protections nécessaires en réutilisant la chaîne de confiance officielle.
+
+Protège également les nouvelles dépendances SQLite :
+
+- JAR SQLite JDBC.
+- Bibliothèques natives.
+- Scripts Flyway.
+- Ressources embarquées.
+
+Maîtrise le mécanisme d'extraction et de chargement des bibliothèques natives.
+
+Une bibliothèque native chargée depuis un emplacement temporaire ne doit pas devenir un chemin permettant de contourner les garanties d'intégrité existantes.
+
+## 66. Moniteur d'intégrité
+
+Conserve HarnessMonitor, HarnessStore, SessionSecurity et les états de sécurité existants.
+
+Le rapport décrit notamment :
+
+- ACTIVE.
+- SUSPENDED.
+- COMPROMISED.
+- REVOKED.
+
+Sépare les artefacts immuables des données runtime légitimement modifiables.
+
+Les fichiers suivants ne doivent pas provoquer une fausse suspension lors d'une écriture normale :
+
+- harness.db.
+- harness.db-wal.
+- harness.db-shm.
+- Checkpoints.
+- Journal opérationnel.
+- Registre de lectures.
+- Backups autorisés.
+
+Cela ne signifie pas que ces fichiers doivent être dépourvus de protection.
+
+Préserve leurs garanties de confidentialité, de cohérence et de contrôle d'accès.
+
+Une suspension temporaire de sécurité doit être coordonnée avec le job.
+
+Une compromission réelle doit toujours déclencher un arrêt sécurisé.
+
+## 67. Gouvernance MCP
+
+Conserve intégralement le mécanisme actuel d'intégration MCP.
+
+Ne remplace pas le client MCP existant sans nécessité démontrée.
+
+Ne modifie pas les autorisations MCP pour améliorer artificiellement la complétion.
+
+Les nouveaux mécanismes de récupération, de cache et d'idempotence doivent respecter les garanties et limitations des outils MCP.
+
+## 68. Sécurité de la migration SQLite
+
+La migration doit préserver :
+
+- Watermarks.
+- Quotas.
+- Réservations.
+- Audit.
+- Données chiffrées.
+- Identifiants.
+- Versions des policies.
+- Restrictions applicables.
+- États de sécurité pertinents.
+
+Une migration ou une restauration ne doit pas permettre de réinitialiser une décision de sécurité.
+
+Évalue les limites de protection inhérentes à une exécution locale sous le compte de l'utilisateur.
+
+Ne prétends pas garantir une protection absolue contre un utilisateur disposant de privilèges système suffisants pour modifier les processus ou leurs données.
+
+---
+
+# PARTIE 10 — D05 : OPTIMISATION DES TOKENS ET DES PERFORMANCES
+
+## 69. Indicateur principal
+
+L'indicateur principal d'efficacité est :
+
+La consommation totale de tokens nécessaire pour terminer correctement une tâche.
+
+Il est interdit d'optimiser artificiellement une métrique en :
+
+- Terminant prématurément une tâche.
+- Supprimant des validations nécessaires.
+- Réduisant arbitrairement le périmètre.
+- Supprimant des policies.
+- Désactivant des contrôles.
+- Masquant des erreurs.
+- Omettant des résultats indispensables.
+
+## 70. Optimisation des prompts
+
+Analyse la construction complète des requêtes.
+
+Identifie les duplications entre :
+
+- System prompts.
+- Policies.
+- Instructions signées.
+- Définitions d'outils.
+- Instructions de projet.
+- Skills.
+- Agents.
+- Historique.
+- Plan.
+- Résultats d'outils.
+- Résumés.
+- Messages de retry.
+
+Élimine les duplications sans modifier la sémantique des exigences.
+
+Ne résume jamais une policy obligatoire afin d'économiser des tokens.
+
+Ne rends pas facultative une instruction obligatoire.
+
+## 71. Prompt caching
+
+Stabilise les parties réutilisables du prompt lorsque le fournisseur supporte le caching correspondant.
+
+Analyse :
+
+- Ordre des instructions.
+- Ordre des définitions d'outils.
+- Sérialisation.
+- Préfixes stables.
+- Position des données dynamiques.
+- Impact des compactions.
+- Impact des reprises.
+- Changements de modèle.
+- Changements de permissions.
+
+Évite les timestamps, compteurs, identifiants techniques et informations dynamiques inutiles dans les préfixes stables.
+
+Toute modification de sécurité doit néanmoins être prise en compte, même si elle invalide le cache.
+
+Ne confonds pas prompt caching et cache de réponses.
+
+Ne crée pas de cache global non isolé de réponses agentiques.
+
+## 72. Réduction des sorties d'outils
+
+Privilégie lorsque pertinent :
+
+- Recherche ciblée.
+- Lecture par plage.
+- Recherche de symboles.
+- Pagination.
+- Réutilisation des contenus autorisés.
+- Références vers les résultats volumineux.
+- Regroupement des opérations indépendantes.
+- Réduction des sorties terminal inutiles.
+
+Ne masque pas les erreurs importantes de compilation ou de test.
+
+Ne tronque pas un résultat indispensable sans permettre sa récupération autorisée.
+
+Préserve la signification des résultats et les identifiants des appels.
+
+## 73. Tokens de raisonnement
+
+Analyse les causes de raisonnement répétitif.
+
+Corrige prioritairement :
+
+- Pertes de contexte.
+- Relectures.
+- Régénérations du plan.
+- Erreurs d'outils contradictoires.
+- Compactions excessives.
+- Reprises improductives.
+
+Ne réduis pas aveuglément le budget de raisonnement pour masquer ces anomalies.
+
+Évalue les réglages uniquement lorsque le fournisseur les supporte et lorsque la qualité fonctionnelle est préservée.
+
+## 74. Warm Bridge existant
+
+Le Warm Bridge est déjà implémenté et actif dans la livraison auditée.
+
+Conserve :
+
+- VibeProvider.
+- Le pool Python persistant.
+- Le protocole NDJSON.
+- correlationId.
+- Les mécanismes de recyclage.
+- Les contrôles d'environnement.
+- L'isolation.
+- Les mécanismes de retry existants.
+
+Le rapport mentionne un pool de taille deux, borné entre un et quatre processus, avec un délai d'inactivité de dix minutes.
+
+Vérifie les valeurs réelles.
+
+N'introduis pas un deuxième pool.
+
+Mesure et optimise lorsque nécessaire :
+
+- Réutilisation des clients HTTP.
+- Connexions TCP/TLS.
+- Coûts IPC.
+- Temps d'initialisation.
+- Mémoire.
+- Files d'attente.
+- Annulation.
+- Redémarrage.
+- Gestion des résultats non acquittés.
+
+La présence d'un processus chaud ne prouve pas automatiquement la réutilisation des connexions réseau.
+
+Vérifie ce comportement.
+
+## 75. Streaming de bout en bout
+
+Réutilise les mécanismes existants :
+
+```text
+Fournisseur LLM
+    → Mistral Vibe
+    → Bridge Python NDJSON
+    → Gateway Java
+    → Événements SSE
+    → Extension VS Code
+```
+
+Finalise le streaming compatible avec le transport Vibe actuellement utilisé.
+
+Ne remplace pas arbitrairement le transport par une API directe uniquement pour activer le streaming.
+
+Gère :
+
+- Fragments de texte.
+- Corrélation.
+- Ordre des événements.
+- Doublons.
+- Reconnexion.
+- Contre-pression.
+- Clients lents.
+- Annulation.
+- Interruption.
+- Arguments d'outils fragmentés.
+- Résultats partiels.
+- Finalisation durable.
+
+Les arguments d'un outil doivent être complets et validés avant exécution.
+
+Le streaming ne doit pas contourner les contrôles de sécurité ou de filtrage.
+
+Mesure séparément le TTFT fournisseur et le délai jusqu'au premier fragment affichable.
+
+## 76. IPC et polling
+
+Conserve JSON-RPC stdio persistant pour le moteur Java local.
+
+Analyse les communications entre :
+
+- Extension.
+- Gateway.
+- Bridge Python.
+- Moteur Java local.
+
+Réduis les sérialisations, copies, attentes et appels redondants.
+
+La gateway possède déjà des événements SSE de job.
+
+Utilise-les lorsque cela permet de réduire le polling inutile.
+
+Conserve un mécanisme de récupération compatible lorsque le flux d'événements est interrompu.
+
+N'introduis pas un nouveau protocole IPC sans nécessité démontrée.
+
+---
+
+# PARTIE 11 — D05.8 : DEBUG ET NORMAL EXCLUSIVEMENT AU BUILD
+
+## 77. Décision définitive
+
+ODS-Entreprise doit disposer de deux profils distincts :
+
+- DEBUG : développement, benchmark, test et validation interne.
+- NORMAL : production et distribution aux utilisateurs.
+
+Le profil est déterminé exclusivement au moment du build.
+
+Le mode DEBUG ne doit pas être activable par une configuration utilisateur en runtime.
+
+Le VSIX DEBUG ne doit jamais être distribué aux utilisateurs finaux.
+
+Réutilise les scripts de build existants et leurs mécanismes de protection.
+
+## 78. Build DEBUG
+
+Le build DEBUG doit permettre aux équipes autorisées de diagnostiquer précisément les anomalies.
+
+Il doit fournir lorsque nécessaire :
+
+- Logs techniques significatifs.
+- Stack traces.
+- Exceptions imbriquées.
+- Codes d'erreur.
+- Identifiants de corrélation.
+- Composant responsable.
+- Opération concernée.
+- Décisions de compaction.
+- Décisions de récupération.
+- Conflits de checkpoint.
+- Transitions d'état.
+- Mesures de tokens.
+- Mesures de performance.
+- Traces IPC nécessaires.
+- Résultats de persistance.
+- Résultats des retries.
+- Raisons de continuation ou de finalisation.
+
+Ne journalise jamais les secrets.
+
+Le mode DEBUG n'autorise pas automatiquement la divulgation de prompts confidentiels ou de données métier.
+
+Les traces de contenu doivent rester limitées aux besoins des validations autorisées.
+
+Les stack traces doivent permettre d'identifier la cause racine et non uniquement afficher une erreur générique.
+
+## 79. Build NORMAL
+
+Exigence impérative :
+
+Le build NORMAL ne doit créer aucun fichier de log technique.
+
+Cela concerne :
+
+- Extension TypeScript.
+- Gateway Java.
+- Moteur Java local.
+- Bridge Python.
+- Runtime Vibe.
+- Bibliothèques de journalisation.
+- Traces IPC.
+- Captures de requêtes LLM.
+- Fichiers de diagnostic.
+- Stack traces persistées à des fins de diagnostic.
+
+Ne te limite pas à modifier le niveau de journalisation.
+
+Empêche effectivement la création de ces fichiers.
+
+Vérifie les mécanismes implicites de journalisation de Java, Python, Vibe et SQLite JDBC.
+
+L'utilisateur ne doit disposer :
+
+- D'aucune commande de consultation des logs internes.
+- D'aucune commande d'export des logs techniques.
+- D'aucun endpoint de diagnostic non autorisé.
+- D'aucun canal Output contenant des traces techniques confidentielles.
+- D'aucun paramètre permettant de réactiver le DEBUG.
+- D'aucun accès agentique aux traces internes réservées à la validation.
+
+Les variables d'environnement, les paramètres VS Code et les configurations GitLab ordinaires ne doivent pas pouvoir activer officiellement le DEBUG d'un VSIX NORMAL.
+
+Protège l'identité du profil de build avec les mécanismes d'intégrité existants.
+
+## 80. Gestion des erreurs en production
+
+L'absence de fichiers de logs ne doit pas désactiver la détection des erreurs.
+
+Les erreurs doivent être :
+
+- Classifiées.
+- Interceptées correctement.
+- Associées à un code stable.
+- Distinguées selon leur caractère récupérable.
+- Traitées conformément à la machine à états.
+- Présentées à l'utilisateur sous une forme fonctionnelle et anonymisée.
+
+Exemple de message utilisateur :
+
+« Une erreur temporaire de persistance est survenue. La récupération automatique est en cours. Code : ODS-PERSISTENCE-003. »
+
+Ne présente pas une récupération comme réussie avant confirmation effective.
+
+N'expose pas :
+
+- Stack traces brutes.
+- Chemins absolus internes.
+- URLs sensibles.
+- Secrets.
+- Configurations confidentielles.
+- Détails techniques non nécessaires.
+
+En DEBUG, le diagnostic correspondant doit permettre de retrouver la classe, la méthode, les causes imbriquées et la stratégie de récupération.
+
+Aucune exception ne doit être silencieusement ignorée simplement parce que le mode NORMAL ne produit pas de logs.
+
+## 81. Distinction entre logs et persistance opérationnelle
+
+Les éléments suivants doivent rester disponibles en mode NORMAL lorsqu'ils sont nécessaires au fonctionnement :
+
+| Donnée | DEBUG | NORMAL |
+|---|---|---|
+| Fichiers de logs techniques | Oui | Non |
+| Traces détaillées LLM/IPC | Autorisées selon les règles | Non |
+| Stack traces de diagnostic persistées | Oui, protégées | Non |
+| Historique autorisé | Oui | Oui |
+| Réponses LLM nécessaires | Oui | Oui |
+| Checkpoints | Oui | Oui |
+| Registre readRef | Oui | Oui |
+| Plan d'exécution | Oui | Oui |
+| Budgets | Oui | Oui |
+| Journal opérationnel SQLite | Oui | Oui |
+| Audit de sécurité obligatoire | Oui | Oui |
+| Watermark | Oui | Oui |
+| WAL et SHM SQLite | Oui | Oui |
+
+Le journal opérationnel et l'audit obligatoire ne sont pas des fichiers DEBUG.
+
+Ils doivent rester protégés, limités aux données nécessaires et soumis aux règles de rétention.
+
+Ne crée pas une plateforme supplémentaire de monitoring.
+
+## 82. Contrôle du pipeline de publication
+
+Impose des contrôles automatiques garantissant que :
+
+- Un VSIX DEBUG est identifiable.
+- Le pipeline officiel refuse sa publication en production.
+- Un VSIX NORMAL ne contient pas de traces de validation.
+- Aucun log de benchmark n'est embarqué.
+- Aucun secret n'est embarqué.
+- Aucun mécanisme officiel de réactivation du DEBUG n'est disponible en NORMAL.
+- Le VSIX NORMAL ne crée pas de fichier de log technique pendant son fonctionnement.
+
+Teste cette dernière exigence après :
+
+- Installation.
+- Démarrage.
+- Conversation simple.
+- Tâche longue.
+- Compaction.
+- Exécution d'outil.
+- Erreur LLM.
+- Erreur SQL.
+- Crash contrôlé.
+- Reprise.
+- Suspension de sécurité.
+- Arrêt.
+
+Distingue les fichiers créés par ODS-Entreprise des journaux indépendamment générés par VS Code ou le système d'exploitation.
+
+Ne prétends pas contrôler les journaux du système qui ne relèvent pas de l'extension.
+
+---
+
+# PARTIE 12 — STRATÉGIE D'IMPLÉMENTATION PROGRESSIVE
+
+## 83. Règle générale
+
+Exécute l'ensemble de la mission dans l'ordre des dépendances techniques.
+
+Ne réalise pas toutes les modifications simultanément sans validation intermédiaire.
+
+Chaque phase doit produire :
+
+- Un ensemble cohérent de modifications.
+- Des tests ciblés.
+- Une preuve de compatibilité.
+- Un bilan des résultats.
+- Une mise à jour du rapport de progression.
+
+Les exigences D04 et DEBUG/NORMAL s'appliquent dès le début, et non seulement à la fin.
+
+## 84. Phase 0 — Baseline et reproduction
+
+- Vérifier le code courant.
+- Préserver les modifications locales.
+- Vérifier les configurations effectives.
+- Exécuter les tests existants.
+- Reproduire les anomalies prioritaires.
+- Identifier les défauts préexistants.
+- Vérifier les profils de build.
+- Établir un benchmark de référence.
+- Ajouter les tests de reproduction lorsque possible.
+
+Les résultats historiques Maven 109/109, Python 66/66 et Node 86/86 proviennent d'une autre version.
+
+Ne les présente pas comme des résultats de la version actuelle.
+
+## 85. Phase 1 — Correction isolée de la configuration
+
+Corrige d'abord le placeholder de sortie et l'incohérence de compaction via les mécanismes autorisés.
+
+Ne combine pas immédiatement cette correction avec une réécriture du gestionnaire de contexte.
+
+Rejoue le scénario de référence lorsque l'environnement le permet.
+
+Mesure l'effet du seul changement de configuration.
+
+Documente les anomalies encore présentes.
+
+## 86. Phase 2 — Fondations SQLite
+
+Implémente D03 concernant :
+
+- SQLite JDBC.
+- Adaptation SQL.
+- Flyway.
+- Migration H2.
+- Chiffrement.
+- WAL.
+- Transactions.
+- Révisions.
+- Journal opérationnel.
+- Durabilité des réponses LLM.
+- Acquittement.
+- Fencing.
+- Protection des artefacts SQLite.
+
+Valide la migration et la persistance avant d'utiliser les nouvelles structures comme source de vérité.
+
+## 87. Phase 3 — Lecture et écriture
+
+Implémente D01 :
+
+- Registre persistant.
+- readRef immuable.
+- Compatibilité baseHash.
+- Validation des versions.
+- Contrôles d'accès.
+- Gestion des conflits.
+- Écriture incrémentale.
+- Contrats signés compatibles.
+
+Conserve le moteur Java existant.
+
+## 88. Phase 4 — Contexte intelligent
+
+Implémente D02 :
+
+- Réutilisation intelligente.
+- Suppression des refus arbitraires.
+- Historique original.
+- Fenêtre adaptative.
+- Compaction conditionnelle.
+- Rejet des résumés invalides.
+- Récupération ciblée.
+- Détection persistante des boucles.
+- Optimisation du prompt caching.
+
+Valide obligatoirement les interactions entre ces mécanismes.
+
+## 89. Phase 5 — Résilience et complétion
+
+Implémente ou stabilise :
+
+- Plan durable.
+- Idempotence des outils.
+- Réconciliation des effets locaux.
+- Smart Resume.
+- Auto Recovery.
+- Completion Guard.
+- Auto Continuation.
+- Budgets persistants.
+- Détection de progression.
+- Transitions d'état.
+- Coordination avec les suspensions de sécurité.
+
+## 90. Phase 6 — Optimisation des performances
+
+Après stabilisation fonctionnelle :
+
+- Optimiser le Warm Bridge existant.
+- Finaliser le streaming.
+- Optimiser IPC et polling.
+- Réduire les appels inutiles.
+- Réduire la consommation de tokens.
+- Vérifier la réutilisation des connexions.
+- Mesurer la mémoire et les latences.
+- Vérifier l'impact du mode NORMAL.
+
+## 91. Phase 7 — Validation finale
+
+- Tests complets.
+- Tests de sécurité.
+- Tests de migration.
+- Tests de concurrence.
+- Injection de pannes.
+- Tests E2E.
+- Benchmark final.
+- Build DEBUG.
+- Build NORMAL.
+- Inspection du VSIX.
+- Installation sur un environnement propre.
+- Contrôle de non-création de logs en NORMAL.
+- Vérification de la chaîne de confiance.
+- Documentation du retour arrière.
+
+Corrige toute régression introduite avant de poursuivre les changements qui en dépendent.
+
+Si un blocage externe empêche une validation, documente-le et poursuis les travaux indépendants autorisés.
+
+Ne déclare pas une phase entièrement réussie si une validation indispensable manque.
+
+---
+
+# PARTIE 13 — TESTS AUTOMATISÉS OBLIGATOIRES
+
+## 92. Tests D01
+
+Couvre :
+
+- Première lecture d'un fichier.
+- Génération de readRef.
+- Référence immuable.
+- Plusieurs versions d'un même fichier.
+- Lecture partielle.
+- Référence provenant d'un autre workspace.
+- Référence provenant d'une autre session.
+- Permission révoquée.
+- Compatibilité baseHash.
+- Incohérence entre readRef et baseHash.
+- Modification concurrente.
+- STALE_BASE.
+- Buffer VS Code non sauvegardé.
+- Nouveau fichier.
+- Fichier supprimé.
+- Fichier déplacé.
+- Backup.
+- Rollback.
+- Compaction entre lecture et écriture.
+
+## 93. Tests D02
+
+Couvre :
+
+- Fichier inchangé et contenu encore disponible.
+- Fichier inchangé et contenu absent.
+- Restitution autorisée.
+- Lecture fraîche obligatoire.
+- Suppression des deux refus arbitraires.
+- Configuration 81920/40000 incohérente.
+- Placeholder non numérique.
+- Compaction réellement nécessaire.
+- Absence de compaction injustifiée.
+- Résumé tronqué.
+- Résumé vide.
+- Échec de compaction.
+- Plusieurs compactions successives.
+- Conservation des objectifs.
+- Cohérence tool calls/tool results.
+- Détection de boucle après compaction.
+- Tâche en lecture seule.
+- Tâche nécessitant des lectures répétées légitimes.
+
+## 94. Tests D03 — SQLite
+
+Couvre :
+
+- Initialisation d'une base vide.
+- Migration H2.
+- Migration interrompue.
+- Migration répétée.
+- Base partiellement migrée.
+- Intégrité après migration.
+- Préservation des identifiants.
+- Données chiffrées.
+- Quotas.
+- Watermarks.
+- Audit.
+- Plusieurs fenêtres VS Code.
+- SQLITE_BUSY.
+- Transactions concurrentes.
+- Transactions interrompues.
+- WAL.
+- Crash et récupération.
+- Compatibilité Flyway.
+- Retour arrière autorisé.
+
+## 95. Tests D03 — Durabilité et concurrence
+
+Injecte des pannes aux frontières suivantes :
+
+1. Avant envoi de la requête LLM.
+2. Après envoi.
+3. Après réception du résultat.
+4. Avant commit SQLite.
+5. Après commit mais avant ACK.
+6. Après ACK mais avant traitement.
+7. Après sauvegarde du checkpoint.
+8. Avant finalisation du statut.
+9. Pendant un conflit de révision.
+10. Après expiration du lease.
+11. Lors d'une écriture tardive d'un ancien worker.
+12. Pendant une reprise concurrente.
+
+Vérifie :
+
+- Absence de perte des résultats déjà durables.
+- Déduplication.
+- Cohérence des statuts.
+- Fencing.
+- Reprise du même job.
+- Comptabilisation correcte des tokens.
+- Absence de réexécution non autorisée.
+
+Reproduis explicitement les fenêtres de défaillance compatibles avec l'incident historique du step 29.
+
+## 96. Tests des effets externes
+
+Couvre :
+
+- Outil non exécuté.
+- Outil exécuté avec résultat persisté.
+- Modification locale réussie avant crash.
+- Résultat local non transmis.
+- Effet externe incertain.
+- Opération idempotente.
+- Opération non idempotente.
+- Backup existant.
+- Fichier modifié par l'utilisateur après interruption.
+- Autorisation révoquée avant reprise.
+
+## 97. Tests de complétion
+
+Couvre :
+
+- Tâche simple.
+- Tâche longue.
+- Tâche de développement avec plusieurs fichiers.
+- Tâche exclusivement en lecture.
+- Audit nécessitant un rapport Markdown.
+- Réponse LLM finale prématurée.
+- Étapes obligatoires non terminées.
+- Erreur récupérable.
+- Plusieurs incidents successifs.
+- Compaction pendant la tâche.
+- Plan actualisé.
+- Limite de génération.
+- Budget épuisé.
+- Annulation.
+- Approbation nécessaire.
+- Absence de progression.
+- Reprise automatique sans intervention manuelle.
+
+Une tâche ne doit pas être déclarée réussie lorsque les critères obligatoires restent insatisfaits.
+
+## 98. Tests D04
+
+Couvre :
+
+- Signature Ed25519 valide.
+- Signature invalide.
+- Ressource modifiée.
+- Manifeste altéré.
+- Bundle incompatible.
+- Policy expirée.
+- Révocation.
+- Changement de configuration.
+- Cache signé autorisé.
+- GitLab indisponible.
+- Rollback interdit.
+- Intégrité Vibe.
+- Intégrité SQLite JDBC.
+- Intégrité des bibliothèques natives.
+- Accès non autorisé au contenu persistant.
+- Écritures runtime légitimes.
+- Suspension temporaire.
+- Compromission réelle.
+- Gouvernance des outils natifs.
+- Gouvernance MCP.
+
+## 99. Tests DEBUG/NORMAL
+
+Teste les deux profils.
+
+En DEBUG :
+
+- Les erreurs significatives possèdent un diagnostic exploitable.
+- Les stack traces et causes imbriquées sont disponibles.
+- Les événements sont corrélables.
+- Les mesures nécessaires au benchmark existent.
+- Les secrets ne sont pas journalisés.
+
+En NORMAL :
+
+- Aucun fichier de log technique n'est créé.
+- Aucune stack trace brute n'est exposée à l'utilisateur.
+- Aucun mécanisme officiel ne permet d'activer le DEBUG en runtime.
+- Aucun endpoint de diagnostic non autorisé n'est disponible.
+- La résilience fonctionne.
+- La complétion fonctionne.
+- La persistance SQLite fonctionne.
+- L'audit de sécurité nécessaire reste opérationnel.
+
+Vérifie le refus de publication du VSIX DEBUG.
+
+## 100. Tests de non-régression globale
+
+Utilise les suites existantes et complète les lacunes identifiées.
+
+Couvre notamment :
+
+- AiServiceTest.
+- GatewayTest.
+- HarnessSecurityTest.
+- RuntimeIntegrityTest.
+- PolicyMappingTest.
+- OrganisationIntegrationTest.
+- Tests du moteur Java.
+- features.test.cjs.
+- test_vibe_bridge.py.
+- test_harness_check.py.
+- Tests de packaging.
+- E2E Playwright si disponible.
+
+Ne supprime pas les tests existants.
+
+Les assertions relatives à un ancien comportement volontairement corrigé peuvent être adaptées uniquement avec une justification et des tests de remplacement démontrant les nouvelles garanties.
+
+Ne neutralise pas une assertion uniquement pour faire réussir le build.
+
+---
+
+# PARTIE 14 — BENCHMARK ET CRITÈRES MESURABLES
+
+## 101. Méthodologie
+
+Compare :
+
+- La version actuelle avant correction.
+- Les versions intermédiaires significatives.
+- La version finale optimisée.
+- Mistral Vibe comme référence externe lorsque cela est possible.
+
+Utilise :
+
+- Même modèle et version.
+- Même fournisseur.
+- Même état initial du projet.
+- Même demande utilisateur.
+- Même périmètre fonctionnel.
+- Paramètres comparables.
+- Conditions de cache documentées.
+- Même environnement de mesure.
+- Plusieurs répétitions lorsque disponibles.
+
+Sépare cache froid et cache chaud.
+
+Distingue les surcoûts nécessaires de gouvernance des surcoûts techniques évitables.
+
+Ne transmets pas le code confidentiel de l'entreprise à un fournisseur ou outil non autorisé pour effectuer la comparaison.
+
+## 102. Métriques obligatoires
+
+Collecte dans le mode de validation DEBUG :
+
+| Indicateur | Avant | Après | Vibe | Gain | Statut |
+|---|---|---|---|---|---|
+| Complétion fonctionnelle | | | | | |
+| Durée totale | | | | | |
+| TTFT fournisseur | | | | | |
+| Premier fragment affichable | | | | | |
+| Tokens d'entrée | | | | | |
+| Tokens de sortie | | | | | |
+| Tokens de raisonnement | | | | | |
+| Tokens de compaction | | | | | |
+| Tokens en cache | | | | | |
+| Tokens hors cache | | | | | |
+| Tokens de récupération | | | | | |
+| Tokens totaux | | | | | |
+| Appels LLM | | | | | |
+| Compactions | | | | | |
+| Appels d'outils | | | | | |
+| Relectures injustifiées | | | | | |
+| Refus contradictoires | | | | | |
+| Progression du plan | | | | | |
+| Jobs créés | | | | | |
+| Reprises manuelles | | | | | |
+| Récupérations automatiques | | | | | |
+| Conflits de révision | | | | | |
+| Résultats perdus | | | | | |
+| Temps de persistance | | | | | |
+| Temps IPC | | | | | |
+| Temps de compaction | | | | | |
+| Temps de sécurité | | | | | |
+| CPU et mémoire | | | | | |
+| Taille du VSIX | | | | | |
+
+Mesure p50 et p95 lorsque le nombre d'échantillons est suffisant.
+
+Distingue les tokens mesurés des estimations.
+
+Ne compte pas deux fois les tokens cachés ou de raisonnement lorsqu'ils sont déjà inclus dans les compteurs fournisseur.
+
+Utilise les statuts :
+
+- MEASURED.
+- ESTIMATED.
+- UNAVAILABLE.
+- NOT_COMPARABLE.
+
+## 103. Objectifs fonctionnels prioritaires
+
+Les objectifs suivants doivent être démontrés dans les scénarios contrôlés :
+
+- Complétion du scénario de référence.
+- Aucun refus contradictoire d'une lecture nécessaire.
+- Aucune compaction injustifiée.
+- Conservation de la progression durable.
+- Reprise du même job.
+- Absence de duplication des opérations couvertes par l'idempotence.
+- Absence d'écriture d'un ancien propriétaire.
+- Absence de perte d'un résultat déjà durablement enregistré.
+- Respect des limites de sécurité.
+- Absence d'intervention manuelle après les incidents récupérables couverts.
+- Arrêt propre lorsque la continuation n'est plus autorisée.
+- Conservation des mécanismes de sécurité.
+
+Ces objectifs ne constituent pas une garantie absolue de réussite pour toutes les tâches possibles.
+
+## 104. Objectifs de performance
+
+Cibles expérimentales :
+
+- Réduction de 30 à 50 % des tokens sur les tâches longues présentant des redondances importantes.
+- Réduction de 20 à 40 % du temps d'exécution lorsque les surcoûts techniques le permettent.
+- Réduction significative des compactions.
+- Réduction significative des relectures.
+- Réduction des appels LLM inutiles.
+- Amélioration du prompt caching lorsque compatible.
+- Réduction du volume des écritures de persistance.
+- Amélioration de la réactivité.
+
+Ces objectifs doivent être évalués à qualité fonctionnelle équivalente.
+
+Le benchmark historique ayant échoué ne suffit pas à démontrer un gain à qualité équivalente.
+
+Ne présente pas une estimation comme un résultat mesuré.
+
+Documente les objectifs non atteints et leurs causes.
+
+---
+
+# PARTIE 15 — COMPILATION ET PACKAGING
+
+## 105. Environnement minimal
+
+Les prérequis rapportés par l'audit sont :
+
+- JDK 21.
+- Maven 3.9.11.
+- Node.js 22 ou 24 avec npm.
+- Python 3.12.
+- Git.
+- Mistral Vibe 3.0.3 embarqué.
+- SQLite JDBC compatible.
+- Flyway compatible avec SQLite.
+
+Vérifie les exigences exactes du dépôt actuel avant de modifier les dépendances.
+
+Ne réalise pas de mise à niveau globale de Spring Boot, Java, Python, Node.js ou Vibe sans nécessité et autorisation.
+
+Respecte les dépôts de dépendances autorisés.
+
+## 106. Scripts existants
+
+Réutilise notamment, lorsqu'ils existent :
+
+- build.bat.
+- generate-vsix.bat.
+- package.bat.
+- tools/build.py.
+- tools/runtime_bundle.py.
+- verify_vsix.
+- Contrôles anti-fuite.
+- Scripts de tests existants.
+
+Adapte les scripts au support de SQLite et aux profils DEBUG/NORMAL.
+
+Ne crée pas une deuxième chaîne de build indépendante.
+
+## 107. Contrôle du VSIX final
+
+Vérifie le contenu réel du package.
+
+Le VSIX doit contenir les éléments nécessaires à son fonctionnement autonome :
+
+- Extension VS Code.
+- Gateway Java.
+- Moteur Java local.
+- Runtime Java existant.
+- Runtime Python.
+- Mistral Vibe.
+- SQLite JDBC.
+- Bibliothèques natives requises.
+- Scripts et ressources de migration.
+- Mécanismes de vérification d'intégrité.
+
+Les policies et configurations actuellement externalisées doivent le rester.
+
+Le package ne doit pas contenir :
+
+- Clés privées.
+- Secrets de production non autorisés.
+- Logs de validation.
+- Traces de benchmark.
+- Bases de données de test.
+- Données utilisateur.
+- Ressources confidentielles non destinées à être embarquées.
+
+Vérifie l'installation sur un environnement propre compatible avec la plateforme distribuée.
+
+Aucune installation globale supplémentaire de SQLite, Python ou Vibe ne doit être requise.
+
+---
+
+# PARTIE 16 — LIVRABLES ET GESTION DE LA PROGRESSION
+
+## 108. Implémentation réelle
+
+La livraison principale est le code source corrigé et testé.
+
+Ne te limite pas à générer des fichiers Markdown expliquant ce qu'il faudrait faire.
+
+Les améliorations doivent être intégrées aux mécanismes existants.
+
+## 109. Fichier de progression
+
+Maintiens progressivement :
+
+`optimization-progress.md`
+
+Il doit contenir :
+
+- Phase en cours.
+- Décisions D01 à D05.
+- Exigences traitées.
+- Fichiers modifiés.
+- Tests ajoutés.
+- Tests exécutés.
+- Résultats.
+- Blocages.
+- Étapes restantes.
+- Dernier état cohérent.
+
+Utilise ce fichier pour reprendre ton propre travail après une compaction ou une interruption.
+
+Ne recommence pas intégralement l'analyse à chaque reprise.
+
+Ne crée pas de documents de suivi redondants.
+
+## 110. Rapport final
+
+Crée :
+
+`optimization-report.md`
+
+Ce rapport doit contenir :
+
+1. Résumé exécutif.
+2. Version initiale analysée.
+3. Anomalies confirmées.
+4. Causes racines démontrées.
+5. Architecture finale.
+6. Répartition des responsabilités.
+7. Implémentation de D01 à D05.
+8. Migration SQLite.
+9. Transactions et durabilité.
+10. Gestion des sessions et récupération.
+11. Complétion automatique.
+12. Optimisation du contexte.
+13. Optimisation des tokens.
+14. Streaming et performances.
+15. Préservation des policies et signatures.
+16. Sécurité du runtime.
+17. Profils DEBUG et NORMAL.
+18. Tests et résultats.
+19. Contrôles du VSIX.
+20. Prérequis et commandes exactes.
+21. Matrice de traçabilité.
+22. Procédure de migration.
+23. Procédure de retour arrière.
+24. Risques résiduels.
+25. Limitations et validations manquantes.
+26. Conclusion factuelle.
+
+## 111. Rapport de benchmark
+
+Crée :
+
+`optimization-benchmark.md`
+
+Inclue :
+
+- Méthodologie.
+- Environnement anonymisé.
+- Baseline actuelle.
+- Résultats intermédiaires.
+- Résultats finaux.
+- Comparaison Vibe lorsque possible.
+- Analyse des gains.
+- Analyse des coûts de sécurité.
+- Limites de comparaison.
+- Preuves de complétion.
+
+## 112. Matrice de traçabilité
+
+Pour chaque exigence, indique :
+
+| ID | Exigence | Cause initiale | Modification | Fichiers/méthodes | Tests | Preuves | Statut |
+|---|---|---|---|---|---|---|---|
+
+Utilise les identifiants D01 à D05 et leurs sous-décisions.
+
+Statuts autorisés :
+
+- PASS.
+- FAIL.
+- PARTIAL.
+- NOT_TESTED.
+- BLOCKED.
+- NOT_APPLICABLE.
+
+Chaque PASS doit être accompagné d'une preuve vérifiable.
+
+---
+
+# PARTIE 17 — CONFIDENTIALITÉ DES RAPPORTS
+
+## 113. Anonymisation obligatoire
+
+Les rapports d'implémentation, de progression et de benchmark peuvent être communiqués à un architecte externe.
+
+Ils doivent être anonymisés dès leur rédaction.
+
+Ne publie pas :
+
+- Noms réels de l'entreprise.
+- Noms de collaborateurs.
+- Chemins absolus des PC.
+- Chemins réseau internes.
+- URLs GitLab internes.
+- URLs Ray internes.
+- URLs de gateways.
+- URLs Vault ou JFrog.
+- Identifiants de tenants.
+- Noms de projets confidentiels.
+- Adresses IP internes.
+- Tokens.
+- Clés API.
+- Clés privées.
+- Certificats réels.
+- Signatures réelles.
+- Empreintes confidentielles.
+- Données métier.
+- Contenu complet des policies confidentielles.
+
+Utilise des alias cohérents :
+
+```text
+REPO_ROOT/
+WORKSPACE_ROOT/
+EXTENSION_ROOT/
+RUNTIME_DATA_ROOT/
+CONFIG_ROOT/
+
+https://gitlab.example.invalid
+https://ray.example.invalid
+https://llm-gateway.example.invalid
+
+COMPANY
+USER_01
+PROJECT_01
+SESSION_01
+JOB_01
+REQUEST_01
+COMMIT_01
+HASH_01
+POLICY_01
+```
+
+Conserve les éléments techniques nécessaires :
+
+- Noms génériques des classes.
+- Méthodes.
+- Numéros de lignes.
+- Expressions logiques.
+- Seuils non sensibles.
+- Versions publiques.
+- Codes d'erreur.
+- Résultats de tests.
+- Métriques.
+- Relations entre événements.
+
+Ne crée pas de fichier contenant la correspondance des alias.
+
+Ne transmets aucune donnée interne vers un service externe non autorisé.
+
+L'anonymisation des rapports ne doit pas modifier les configurations opérationnelles réelles du projet.
+
+---
+
+# PARTIE 18 — DEFINITION OF DONE
+
+## 114. Critères d'acceptation obligatoires
+
+La mission ne peut être déclarée entièrement réussie que si les éléments suivants sont vérifiés.
+
+### Architecture
+
+- Architecture générale préservée.
+- Gateway Java locale conservée.
+- Moteur Java local conservé.
+- Vibe toujours embarqué.
+- Version Vibe conservée.
+- Warm Bridge existant réutilisé.
+- Compaction native Vibe toujours désactivée.
+- Intégration MCP préservée.
+
+### D01
+
+- SHA-256 calculé par le harnais.
+- readRef immuable.
+- Registre durable et isolé.
+- Compatibilité baseHash.
+- Contrôles de concurrence conservés.
+- Écriture sécurisée.
+
+### D02
+
+- Suppression des deux refus arbitraires.
+- Réutilisation intelligente des lectures.
+- Compaction conditionnelle.
+- Configuration cohérente.
+- Historique original conservé.
+- Fenêtre récente adaptative.
+- Résumés tronqués rejetés.
+- Détection de boucles indépendante de la compaction.
+
+### D03
+
+- SQLite actif comme base locale cible.
+- SQLite JDBC embarqué.
+- Migration H2 vérifiée.
+- WAL correctement configuré.
+- Persistance incrémentale.
+- Transactions cohérentes.
+- Résultats LLM durables.
+- Acquittement du bridge.
+- Fencing.
+- Plan persistant.
+- Idempotence.
+- Réconciliation des opérations.
+- Smart Resume.
+- Chiffrement et isolation conservés.
+
+### D04
+
+- Externalisation GitLab conservée.
+- ai-harness-config conservé.
+- Signatures Ed25519 conservées.
+- Chaîne de confiance conservée.
+- Contrôles déterministes maintenus.
+- Révocations respectées.
+- Watermark préservé.
+- Quotas préservés.
+- Intégrité des artefacts.
+- Gouvernance MCP conservée.
+- Aucun contournement de sécurité.
+
+### D05
+
+- Complétion fondée sur les objectifs.
+- Récupération automatique contrôlée.
+- Progression productive.
+- Écriture incrémentale du code.
+- Budgets persistants.
+- Optimisation des tokens.
+- Streaming opérationnel lorsque supporté et autorisé.
+- Validation progressive.
+- Tests de concurrence et d'injection de pannes.
+- Benchmark reproductible.
+- Packaging autonome.
+
+### DEBUG/NORMAL
+
+- DEBUG sélectionné au build.
+- VSIX DEBUG réservé aux validations.
+- Publication DEBUG interdite.
+- VSIX NORMAL sans fichiers de logs techniques.
+- Aucun mécanisme officiel d'activation runtime du DEBUG.
+- Messages d'erreur significatifs.
+- Aucune exposition de stack traces brutes.
+- Résilience préservée en NORMAL.
+- Audit de sécurité et persistance opérationnelle conservés.
+
+### Non-régression
+
+- Build officiel réussi.
+- Tests existants exécutés.
+- Nouveaux tests exécutés.
+- Contrats compatibles.
+- Migration validée.
+- VSIX inspecté.
+- Installation propre validée.
+- Garanties de sécurité vérifiées.
+- Aucune régression introduite détectée dans le périmètre validé.
+- Limites résiduelles documentées.
+
+## 115. Règles de vérité et de validation
+
+Il est interdit de :
+
+- Inventer des résultats.
+- Inventer des métriques.
+- Déclarer un test réussi sans l'avoir exécuté.
+- Déclarer une fonctionnalité opérationnelle sur la seule présence de son code.
+- Présenter une hypothèse comme une cause démontrée.
+- Déclarer zéro régression sur un périmètre non testé.
+- Déclarer un benchmark comparable lorsque les conditions diffèrent.
+- Masquer un blocage.
+- Désactiver un contrôle pour obtenir un résultat favorable.
+
+Distingue systématiquement :
+
+- Implémenté.
+- Testé.
+- Vérifié en runtime.
+- Mesuré.
+- Partiellement validé.
+- Bloqué.
+- Non vérifiable.
+
+Une validation indispensable non réalisée empêche de déclarer la mission entièrement terminée.
+
+---
+
+# PARTIE 19 — INSTRUCTION FINALE D'EXÉCUTION
+
+## 116. Exécution de la mission
+
+Commence maintenant par analyser le dépôt actuel d'ODS-Entreprise et le rapport audit-architecture-actuelle.md.
+
+Vérifie les constats dans le code réel.
+
+Identifie les mécanismes déjà corrigés.
+
+Préserve les modifications existantes.
+
+Établis la baseline.
+
+Corrige d'abord les causes racines identifiées.
+
+Implémente progressivement toutes les décisions D01, D02, D03, D04 et D05.
+
+Utilise SQLite comme moteur de persistance local cible.
+
+Conserve Mistral Vibe embarqué dans le VSIX.
+
+Conserve la gateway Java, le moteur Java local et leurs frontières architecturales.
+
+Conserve les mécanismes actuels d'externalisation GitLab et la chaîne de confiance des AI Policies et de ai-harness-config.
+
+Réutilise le Warm Bridge existant.
+
+N'introduis pas de deuxième orchestration agentique.
+
+Ne fais pas porter au LLM des responsabilités techniques déterministes qui appartiennent au harnais.
+
+Assure la conservation de la mémoire opérationnelle indépendamment de la compaction.
+
+Permets au LLM d'accéder aux informations nécessaires sans refus arbitraires.
+
+Garantis les contrôles de concurrence et de sécurité lors des modifications.
+
+Persiste les résultats de manière incrémentale et durable.
+
+Récupère automatiquement les incidents autorisés à partir du dernier état cohérent.
+
+Poursuis les tâches jusqu'à leur complétion réelle dans les limites de sécurité et de budget.
+
+Optimise la consommation totale de tokens par tâche réussie.
+
+Sépare strictement les builds DEBUG et NORMAL.
+
+Le VSIX DEBUG est exclusivement réservé aux validations internes.
+
+Le VSIX NORMAL ne doit générer aucun fichier de log technique.
+
+Ne t'arrête pas après la production du plan initial ou d'un rapport intermédiaire.
+
+Poursuis l'implémentation des phases réalisables, en exécutant les tests et en maintenant la progression.
+
+Si une dépendance, un accès GitLab, un fournisseur, une signature officielle ou un environnement de test est indisponible, documente exactement le blocage, n'effectue aucun contournement et poursuis les travaux indépendants autorisés.
+
+Le résultat final attendu est un ODS-Entreprise réellement optimisé, compilable, testable, distribuable et capable d'assurer une progression agentique productive, une complétion automatique, une résilience contrôlée, une stabilité durable des sessions et une consommation de tokens maîtrisée.
+
+Le principe directeur de cette mission est :
+
+Le LLM apporte l'intelligence fonctionnelle.
+
+Le harnais assure de manière déterministe la sécurité, la fiabilité, la cohérence, la persistance, la récupération et le contrôle de l'exécution.
+
+Aucune amélioration de performance ou de complétion ne doit être obtenue au détriment de la sécurité, de la gouvernance, des données utilisateur ou de la compatibilité fonctionnelle.

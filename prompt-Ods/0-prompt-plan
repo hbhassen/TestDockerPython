@@ -1,0 +1,465 @@
+Évolution du plan d'exécution dynamique, épinglé et rétractable — ODS-Entreprise
+
+1. Rôle et objectif
+
+Agis en tant qu'expert senior en développement d'extensions VS Code, TypeScript, WebView, architecture logicielle, gestion d'état réactive et UX des assistants IA agentiques.
+
+Analyse l'implémentation actuelle du composant « PLAN D'EXÉCUTION » et fais-le évoluer vers un composant dynamique, épinglé, rétractable et actualisable en temps réel pendant toute l'exécution d'une requête utilisateur.
+
+L'objectif est de permettre à l'utilisateur de suivre en permanence l'avancement du LLM, indépendamment du défilement de la conversation, tout en conservant strictement l'identité graphique actuelle du composant.
+
+2. Analyse préalable obligatoire
+
+Avant toute modification du code source :
+
+- Identifier le composant actuel responsable de l'affichage du plan d'exécution.
+- Identifier les styles CSS et les composants graphiques associés.
+- Identifier les mécanismes de génération et de mise à jour du plan.
+- Identifier les événements échangés entre le harnais, le LLM et la WebView.
+- Identifier les mécanismes de gestion d'état, de streaming et de persistance.
+- Identifier les événements de début, de fin, d'annulation et d'échec d'une exécution.
+- Identifier les mécanismes actuels de gestion des conversations.
+- Vérifier les contraintes architecturales et les politiques de sécurité existantes.
+
+Ne faire aucune hypothèse sur l'implémentation actuelle sans l'avoir vérifiée dans le code source.
+
+3. Positionnement et épinglage automatique
+
+Lorsqu'un LLM génère un plan d'exécution dans une conversation :
+
+- Afficher automatiquement le plan immédiatement au-dessus de la zone de saisie du chat.
+- Épingler le composant à cette zone pendant toute la durée de l'exécution.
+- Maintenir sa visibilité indépendamment du défilement de la conversation.
+- Autoriser le défilement indépendant des messages, des réponses et des appels d'outils.
+- Maintenir le plan pendant les appels successifs au LLM et aux outils.
+- Ne pas interrompre l'épinglage entre deux tours internes de la boucle agentique.
+- Ne pas afficher de panneau vide lorsque le LLM ne génère aucun plan.
+
+Le plan doit occuper une zone dédiée et ne doit pas recouvrir les messages, les boutons d'autorisation ou la zone de saisie.
+
+L'épinglage doit être relatif à la zone de chat de la WebView, et non à la fenêtre complète de VS Code.
+
+4. Conservation stricte du design existant
+
+Réutiliser impérativement le composant graphique actuel du plan d'exécution.
+
+Conserver :
+
+- La couleur du fond.
+- Les couleurs des textes.
+- La police d'écriture.
+- La taille des caractères.
+- La couleur et le style des bordures.
+- Les arrondis.
+- Les espacements.
+- La numérotation des étapes.
+- Les icônes de statut.
+- Les animations existantes.
+- La compatibilité avec les thèmes VS Code.
+
+Ne pas procéder à une refonte graphique générale.
+
+Les seuls nouveaux éléments graphiques autorisés sont ceux nécessaires à la réduction, au déploiement et à l'affichage de la progression.
+
+Ces nouveaux éléments doivent respecter l'identité graphique actuelle.
+
+5. Deux modes d'affichage
+
+5.1. Mode déployé
+
+Afficher :
+
+- Le titre « PLAN D'EXÉCUTION ».
+- L'intégralité des étapes.
+- Le statut individuel de chaque étape.
+- L'étape ou les étapes actuellement en cours d'exécution.
+- Le nombre d'étapes terminées sur le nombre total.
+- Le pourcentage de progression.
+- Une barre de progression discrète.
+- Un bouton permettant de réduire le panneau.
+
+Le panneau doit disposer d'une hauteur maximale adaptée à la taille disponible dans la sidebar.
+
+Si le nombre d'étapes dépasse cette hauteur, activer un défilement interne indépendant.
+
+5.2. Mode compact
+
+Lorsque l'utilisateur réduit le plan, afficher uniquement :
+
+- Le titre « PLAN D'EXÉCUTION ».
+- Le nombre d'étapes terminées sur le nombre total.
+- Le pourcentage d'avancement.
+- Une barre de progression discrète.
+- L'étape actuellement en cours, ou une indication adaptée lorsque plusieurs étapes sont exécutées simultanément.
+- Un bouton permettant de redéployer le panneau.
+
+Masquer les autres étapes sans supprimer leurs données.
+
+5.3. Comportement utilisateur
+
+L'utilisateur doit pouvoir réduire ou déployer le panneau à tout moment, sans interrompre l'exécution du LLM.
+
+Le choix d'affichage doit rester stable pendant l'exécution.
+
+Les nouvelles mises à jour du plan ne doivent jamais provoquer son ouverture automatique lorsque l'utilisateur l'a volontairement réduit.
+
+Le LLM ne doit pas pouvoir modifier la préférence d'affichage de l'utilisateur.
+
+6. Gestion dynamique du plan
+
+Maintenir une seule instance logique du plan actif par exécution.
+
+Le LLM doit pouvoir, pendant son exécution :
+
+- Ajouter une nouvelle étape.
+- Supprimer une étape devenue inutile.
+- Modifier la description d'une étape.
+- Réorganiser les étapes.
+- Décomposer une étape complexe.
+- Mettre à jour le statut d'une étape.
+- Réviser son plan en fonction des résultats obtenus.
+- Ajouter des étapes correctives après la détection d'une erreur.
+- Adapter son plan aux contraintes découvertes pendant l'exécution.
+
+Toutes les modifications doivent être répercutées immédiatement dans le même panneau.
+
+Ne jamais créer un nouveau bloc graphique pour chaque mise à jour du plan.
+
+Utiliser des identifiants stables pour identifier les étapes indépendamment de leur position ou de leur description.
+
+Préserver les statuts des étapes non concernées par une modification.
+
+Empêcher les duplications, les incohérences d'état et l'application de mises à jour obsolètes.
+
+7. Gestion des statuts
+
+Réutiliser les statuts existants et, uniquement si nécessaire, compléter leur gestion pour couvrir les situations suivantes :
+
+- En attente — PENDING.
+- En cours — IN_PROGRESS.
+- Terminée — COMPLETED.
+- En échec — FAILED.
+- Bloquée — BLOCKED.
+- Ignorée — SKIPPED.
+- Annulée — CANCELLED.
+
+Respecter les icônes et les couleurs actuellement utilisées lorsque ces statuts existent déjà.
+
+Les transitions doivent refléter l'état réel de l'exécution.
+
+Une étape ne doit jamais être déclarée terminée uniquement parce que le LLM a généré du texte annonçant sa réussite, lorsqu'une vérification effective est nécessaire.
+
+Un appel d'outil réussi ne signifie pas automatiquement que l'étape complète est terminée.
+
+Une erreur d'outil récupérable ne doit pas provoquer automatiquement l'échec définitif du plan.
+
+8. Calcul automatique de la progression
+
+Calculer la progression directement dans le gestionnaire d'état de l'extension, sans solliciter le LLM.
+
+Formule :
+
+Progression = (nombre d'étapes COMPLETED / nombre total d'étapes du plan actif) × 100.
+
+Recalculer automatiquement la progression lors :
+
+- D'un changement de statut.
+- De l'ajout d'une étape.
+- De la suppression d'une étape.
+- D'une modification de la structure du plan.
+
+Gérer correctement le cas d'un plan vide.
+
+Les étapes en échec, bloquées, ignorées ou annulées ne doivent pas être considérées artificiellement comme terminées avec succès.
+
+Le pourcentage doit représenter uniquement la proportion d'étapes terminées, et non une estimation du temps restant.
+
+Accepter qu'une révision du plan puisse faire diminuer le pourcentage de progression.
+
+9. Cycle de vie complet
+
+9.1. Début de l'exécution
+
+Lorsqu'aucun plan n'est généré, ne rien afficher.
+
+Lors de la première génération d'un plan, créer son état et épingler automatiquement le panneau.
+
+9.2. Pendant l'exécution
+
+Maintenir le panneau épinglé pendant :
+
+- Les réponses en streaming.
+- Les appels successifs au LLM.
+- Les appels d'outils natifs.
+- Les appels d'outils MCP.
+- Les demandes d'autorisation utilisateur.
+- L'application des modifications.
+- Les vérifications.
+- Les compilations.
+- Les tests.
+- Les tentatives de correction.
+- Les mécanismes de reprise automatique existants.
+
+Le panneau doit rester actualisé, même lorsque son contenu est masqué.
+
+9.3. Fin normale
+
+Lorsque l'exécution agentique complète est effectivement terminée :
+
+- Appliquer les dernières mises à jour du plan.
+- Conserver son état final réel.
+- Désépingler automatiquement le panneau.
+- Conserver le plan final dans l'historique de la conversation.
+- Garantir l'absence de duplication entre le plan épinglé et le plan archivé.
+- Restituer l'espace disponible à la conversation.
+
+Ne pas confondre la fin d'un appel individuel au modèle avec la fin complète de l'exécution agentique.
+
+9.4. Arrêt manuel
+
+Lorsque l'utilisateur clique sur « Arrêter » :
+
+- Respecter le mécanisme d'annulation existant.
+- Conserver les étapes effectivement terminées.
+- Identifier les étapes interrompues selon leur état réel.
+- Ne pas déclarer artificiellement le plan terminé.
+- Désépingler le panneau lorsque l'exécution est effectivement arrêtée.
+- Conserver son dernier état dans l'historique.
+
+9.5. Erreurs et reprise
+
+Gérer correctement :
+
+- Les erreurs du LLM.
+- Les erreurs des outils.
+- Les erreurs réseau.
+- Les interruptions du streaming.
+- Les timeouts.
+- Les tentatives de reprise.
+- Les erreurs définitives.
+
+Ne pas désépingler prématurément le plan lorsqu'une récupération automatique est encore en cours.
+
+En cas d'échec définitif, conserver le dernier état réel du plan et le contexte d'erreur autorisé.
+
+9.6. Changement de conversation
+
+Garantir une isolation stricte entre les conversations et les exécutions.
+
+Un plan appartenant à une conversation ne doit jamais apparaître dans une autre conversation.
+
+Si une exécution continue conformément au comportement existant pendant un changement de conversation, restaurer son plan actif lorsque l'utilisateur revient dans cette conversation.
+
+Ne pas réactiver un plan historique appartenant à une exécution terminée.
+
+10. Architecture et gestion d'état
+
+Séparer clairement les responsabilités :
+
+LLM :
+
+- Génération du plan.
+- Révision du contenu.
+- Proposition de nouvelles étapes.
+- Mise à jour logique des étapes.
+
+Harnais ODS :
+
+- Orchestration de l'exécution.
+- Validation des événements.
+- Gestion du cycle de vie.
+- Synchronisation de l'état.
+- Gestion des erreurs et de l'annulation.
+
+Gestionnaire d'état :
+
+- Source de vérité unique du plan.
+- Identifiants des conversations, des exécutions et des étapes.
+- Application cohérente des mises à jour.
+- Calcul de la progression.
+- Prévention des duplications.
+- Gestion des événements tardifs ou désordonnés.
+
+WebView :
+
+- Affichage du plan.
+- Épinglage.
+- Réduction et déploiement.
+- Rendu des statuts.
+- Affichage de la progression.
+- Gestion des préférences d'affichage.
+
+Privilégier la réutilisation des composants, des événements, des contrats de données et des mécanismes de persistance existants.
+
+Ne pas introduire une nouvelle architecture parallèle de gestion des plans.
+
+Si une évolution du contrat de données est nécessaire, la limiter au strict minimum et garantir sa compatibilité avec les fonctionnalités existantes.
+
+11. Performance et optimisation des tokens
+
+L'évolution ne doit pas entraîner d'augmentation injustifiée de la consommation de tokens.
+
+En particulier :
+
+- Ne pas introduire d'appel supplémentaire au LLM pour actualiser l'interface.
+- Ne pas demander au LLM de calculer la progression.
+- Ne pas transmettre au LLM les préférences graphiques de l'utilisateur.
+- Ne pas régénérer artificiellement le plan complet à chaque changement de statut.
+- Réutiliser les mécanismes existants de mise à jour incrémentale lorsqu'ils sont disponibles.
+- Éviter les rendus complets inutiles de la WebView.
+- Éviter les événements redondants.
+- Éviter les fuites mémoire et les abonnements multiples aux événements.
+- Préserver la fluidité de la conversation pendant les mises à jour fréquentes.
+
+Ne pas introduire de boucle de polling lorsque les événements existants permettent une actualisation réactive.
+
+12. Contraintes de sécurité
+
+Préserver intégralement les mécanismes de sécurité actuels d'ODS-Entreprise.
+
+Il est interdit de contourner ou d'affaiblir :
+
+- Les politiques de sécurité.
+- Les autorisations utilisateur.
+- Les règles d'accès aux fichiers.
+- Les mécanismes de validation des outils.
+- Les mécanismes d'intégrité des fichiers.
+- Les mécanismes de checkpoint et de restauration.
+- Les restrictions des outils natifs et MCP.
+- La politique de sécurité de contenu de la WebView.
+- L'isolation des conversations.
+- Les mécanismes de protection des données sensibles.
+
+Considérer tout contenu généré par le LLM comme une donnée non fiable.
+
+Prévenir toute injection HTML, JavaScript, XSS ou commande malveillante par l'intermédiaire du contenu du plan.
+
+Le plan d'exécution est un mécanisme de suivi et ne constitue jamais une autorisation d'exécuter une action.
+
+Respecter la séparation existante entre les builds DEBUG et NORMAL. Ne pas introduire de génération de fichiers de log dans le build NORMAL.
+
+13. Accessibilité et ergonomie
+
+Garantir :
+
+- La compatibilité avec les différentes dimensions de la sidebar.
+- La compatibilité avec les thèmes clairs et sombres.
+- L'accessibilité clavier.
+- Des boutons de réduction et de déploiement accessibles.
+- Un défilement interne fluide.
+- L'absence de chevauchement avec la zone de saisie.
+- L'accessibilité permanente du bouton « Arrêter ».
+- L'accessibilité permanente des demandes d'autorisation.
+- L'absence de déplacement intempestif de la conversation.
+- La lisibilité des étapes longues.
+
+Lorsque l'espace disponible est réduit, limiter la hauteur du panneau plutôt que masquer les fonctionnalités essentielles du chat.
+
+14. Tests obligatoires et non-régression
+
+Ajouter ou compléter les tests couvrant au minimum :
+
+1. Conversation sans plan.
+2. Première génération du plan.
+3. Épinglage automatique.
+4. Défilement indépendant de la conversation.
+5. Réduction du panneau.
+6. Redéploiement du panneau.
+7. Actualisation d'un plan réduit.
+8. Conservation du choix d'affichage utilisateur.
+9. Modification de la description d'une étape.
+10. Ajout d'une étape.
+11. Suppression d'une étape.
+12. Réorganisation des étapes.
+13. Modification des statuts.
+14. Calcul automatique de la progression.
+15. Exécution de plusieurs outils successifs.
+16. Exécution parallèle d'outils, si elle est supportée.
+17. Réponse en streaming.
+18. Plusieurs tours successifs de la boucle agentique.
+19. Demande d'autorisation utilisateur.
+20. Erreur récupérable.
+21. Erreur définitive.
+22. Annulation manuelle.
+23. Fin normale de l'exécution.
+24. Désépinglage automatique.
+25. Archivage sans duplication.
+26. Changement de conversation.
+27. Restauration de la WebView.
+28. Réception d'événements dupliqués ou obsolètes.
+29. Affichage d'un plan contenant de nombreuses étapes.
+30. Redimensionnement de la sidebar.
+31. Tentative d'injection HTML ou JavaScript dans une étape.
+32. Non-régression des fonctionnalités existantes.
+33. Non-régression des mécanismes de sécurité.
+34. Compatibilité des builds DEBUG et NORMAL.
+
+Exécuter les tests réellement disponibles dans le projet.
+
+Ne jamais déclarer un test réussi sans l'avoir effectivement exécuté.
+
+15. Exigences de compilation et de compatibilité
+
+Identifier les versions réellement utilisées par le projet :
+
+- Node.js.
+- TypeScript.
+- VS Code Engine API.
+- Gestionnaire de packages.
+- Framework frontend de la WebView.
+- Frameworks de tests.
+- Outils de compilation et de packaging VSIX.
+
+Respecter ces versions et les contraintes de dépendances existantes.
+
+Ne pas imposer de migration technologique ou de nouvelle dépendance sans justification technique indispensable.
+
+Exécuter les commandes de compilation, de vérification TypeScript, de lint, de tests et de packaging pertinentes selon les scripts existants et les autorisations disponibles.
+
+16. Méthode d'implémentation
+
+Procéder progressivement :
+
+1. Auditer l'implémentation existante.
+2. Identifier les modifications minimales nécessaires.
+3. Réutiliser le composant graphique actuel.
+4. Adapter la gestion d'état du plan.
+5. Implémenter l'épinglage.
+6. Implémenter les modes compact et déployé.
+7. Implémenter la progression automatique.
+8. Garantir les mises à jour dynamiques.
+9. Gérer le cycle de vie complet.
+10. Ajouter les tests.
+11. Exécuter les vérifications.
+12. Corriger les anomalies détectées.
+13. Vérifier l'absence de régression.
+
+Ne pas se limiter à proposer une solution théorique, du pseudocode ou des recommandations.
+
+Réaliser effectivement les modifications nécessaires dans le code source, dans le respect des autorisations existantes.
+
+17. Rapport final
+
+Créer un fichier "implementation-plan-execution-epingle.md" contenant :
+
+- L'analyse de l'implémentation initiale.
+- Les problèmes identifiés.
+- La solution technique retenue.
+- Les décisions architecturales.
+- Les fichiers créés et modifiés.
+- La justification de chaque modification significative.
+- Le fonctionnement des modes compact et déployé.
+- Le mécanisme de synchronisation du plan.
+- La gestion du cycle de vie.
+- Les impacts sur la performance et les tokens.
+- Les vérifications de sécurité.
+- Les exigences minimales de compilation.
+- Les commandes réellement exécutées.
+- Les résultats réels des tests.
+- Les éventuelles limitations et les risques résiduels.
+
+18. Critère final d'acceptation
+
+La fonctionnalité sera considérée comme validée uniquement si le plan d'exécution généré par le LLM reste épinglé immédiatement au-dessus de la zone de saisie pendant toute l'exécution agentique, conserve son design actuel, évolue dynamiquement, peut être réduit ou déployé librement par l'utilisateur et retrouve sa place dans l'historique à la fin de l'exécution.
+
+L'ensemble doit être réalisé sans duplication du plan, sans augmentation injustifiée de la consommation de tokens, sans dégradation de la sécurité et sans régression des fonctionnalités existantes.

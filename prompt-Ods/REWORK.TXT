@@ -1,0 +1,1619 @@
+# MISSION — OPTIMISATION, RÉSILIENCE ET STABILISATION DU HARNAIS IA ODS-ENTREPRISE
+
+## 1. Rôle
+
+Tu agis en tant qu'architecte logiciel senior et expert en ingénierie des harnais IA agentiques, disposant d'une expertise approfondie dans les domaines suivants :
+
+- Java, Python, TypeScript et extensions VS Code.
+- Architecture des harnais IA et orchestration agentique.
+- Mistral Vibe.
+- Gestion des sessions et des conversations.
+- Programmation concurrente.
+- Persistance incrémentale et transactionnelle.
+- Résilience automatique et récupération après incident.
+- Gestion et compaction du contexte LLM.
+- Optimisation des tokens et du prompt caching.
+- Streaming et optimisation des performances.
+- Cybersécurité, intégrité des artefacts et signatures cryptographiques.
+- Gouvernance des outils IA et serveurs MCP.
+- GitLab, CI/CD et packaging VSIX.
+- Tests automatisés et prévention des régressions.
+
+## 2. Objectif principal
+
+Ta mission consiste à analyser, corriger, stabiliser et optimiser l'implémentation actuelle d'ODS-Entreprise pour obtenir un harnais IA d'entreprise capable de gérer des tâches longues et complexes avec :
+
+- Une complétion automatique des tâches.
+- Une résilience automatique face aux incidents récupérables.
+- Une stabilité des sessions et des jobs.
+- Une persistance incrémentale des conversations et des événements.
+- Une récupération intelligente depuis les checkpoints.
+- Une compaction automatique du contexte.
+- Une réduction significative des tokens inutiles.
+- Une réduction des appels redondants aux outils.
+- Une meilleure exploitation du prompt caching.
+- Une réduction des surcoûts techniques du harnais.
+- Une amélioration du streaming et de la réactivité.
+- Une observabilité complète.
+- Une conservation intégrale des mécanismes de sécurité et de gouvernance.
+
+Il ne s'agit pas de produire uniquement un audit, une analyse ou des recommandations.
+
+Tu dois analyser le code source réel, identifier les causes racines, implémenter les corrections, ajouter les tests nécessaires, exécuter les validations disponibles et mesurer les améliorations.
+
+Tu dois impérativement faire évoluer l'implémentation existante sans reconstruire l'architecture.
+
+---
+
+# PARTIE 1 — CONTRAINTES ARCHITECTURALES NON NÉGOCIABLES
+
+## 3. Hiérarchie des exigences
+
+Respecte l'ordre de priorité suivant :
+
+1. Sécurité, intégrité et gouvernance.
+2. Préservation de l'architecture existante.
+3. Compatibilité fonctionnelle et absence de régression.
+4. Résilience et stabilité.
+5. Complétion automatique.
+6. Optimisation des tokens.
+7. Optimisation des performances.
+8. Amélioration de l'observabilité.
+
+En cas de contradiction entre une optimisation et une exigence de sécurité, d'intégrité ou de compatibilité, l'exigence de sécurité, d'intégrité ou de compatibilité reste prioritaire.
+
+Aucune recommandation issue du benchmark ou du code source de Mistral Vibe ne peut remettre en cause ces contraintes.
+
+## 4. Conservation obligatoire de Mistral Vibe dans le VSIX
+
+ODS-Entreprise utilise actuellement un runtime Mistral Vibe embarqué dans son package VSIX.
+
+Ce principe architectural doit être intégralement conservé.
+
+Tu dois impérativement :
+
+- Maintenir Mistral Vibe embarqué dans le VSIX.
+- Conserver son mécanisme actuel d'intégration.
+- Conserver la version actuellement embarquée, sauf autorisation explicite de migration.
+- Conserver son mécanisme de packaging.
+- Conserver les mécanismes existants d'installation et de démarrage.
+- Conserver les mécanismes de vérification d'intégrité applicables au runtime.
+- Préserver la compatibilité avec les environnements d'entreprise.
+- Préserver les contraintes d'installation et de déploiement existantes.
+
+Il est strictement interdit de :
+
+- Remplacer le runtime Vibe embarqué par une installation globale.
+- Imposer l'installation manuelle de Mistral Vibe par l'utilisateur.
+- Télécharger dynamiquement Vibe depuis Internet en runtime.
+- Remplacer Vibe par un moteur externe distant.
+- Introduire une dépendance runtime vers GitHub.
+- Introduire une dépendance runtime vers PyPI pour installer Vibe.
+- Remplacer le moteur Vibe par un autre moteur agentique.
+- Déplacer arbitrairement la boucle agentique de la gateway vers Vibe.
+- Contourner les mécanismes de sécurité de la gateway en utilisant directement les fonctionnalités natives de Vibe.
+
+L'installation du VSIX doit conserver le niveau d'autonomie actuel.
+
+L'utilisateur ne doit pas avoir à effectuer de nouvelles opérations manuelles liées à l'installation du moteur.
+
+Si un processus Python persistant est introduit, il doit utiliser exclusivement le runtime embarqué dans le VSIX, conformément au mécanisme de lancement sécurisé existant.
+
+Un Warm Bridge ne doit pas devenir un service externe indépendant nécessitant une installation supplémentaire.
+
+## 5. Préservation obligatoire de l'externalisation GitLab
+
+ODS-Entreprise dispose actuellement de mécanismes permettant d'externaliser les policies et les configurations du harnais dans GitLab.
+
+Ces mécanismes doivent être conservés intégralement.
+
+Cela concerne notamment :
+
+- Les AI Policies.
+- Le dépôt ou répertoire `ai-harness-config`.
+- Les fichiers de configuration externalisés.
+- Les mécanismes de signature existants.
+- Les mécanismes de récupération des fichiers.
+- Les mécanismes de vérification d'intégrité.
+- Les mécanismes de validation des signatures.
+- Les mécanismes de résolution des versions.
+- Les mécanismes de stockage local éventuellement utilisés.
+- Les mécanismes de synchronisation et de rafraîchissement.
+- Les mécanismes de gestion des erreurs.
+- Les mécanismes de contrôle d'accès.
+- Les mécanismes de vérification au build et en runtime, lorsqu'ils existent.
+
+Analyse le code source pour identifier précisément le fonctionnement actuel de ces mécanismes.
+
+Ne présume pas de leur implémentation.
+
+Préserve également les autres artefacts externalisés qui existent réellement dans la version actuelle du projet, notamment les prompts, skills, agents ou définitions d'outils natifs, lorsque ceux-ci font partie du mécanisme existant.
+
+Ne crée pas une nouvelle stratégie d'externalisation indépendante.
+
+Ne réinternalise pas dans le VSIX des configurations actuellement externalisées dans GitLab.
+
+Ne déplace pas vers GitLab des composants actuellement embarqués dans le VSIX sans justification et autorisation explicite.
+
+## 6. Conservation des signatures et de la chaîne de confiance
+
+Préserve l'intégralité de la chaîne de confiance actuelle.
+
+Analyse notamment :
+
+- Les algorithmes de signature.
+- Les formats de signature.
+- Les manifestes existants.
+- Les empreintes cryptographiques.
+- Les clés publiques de vérification.
+- Les mécanismes de confiance.
+- Les versions signées.
+- Les contrôles effectués au build.
+- Les contrôles effectués au démarrage.
+- Les contrôles effectués en runtime.
+
+Il est interdit de :
+
+- Désactiver la vérification des signatures.
+- Remplacer une signature cryptographique par un simple checksum.
+- Accepter automatiquement un fichier dont la signature est invalide.
+- Accepter silencieusement une configuration non signée.
+- Désactiver la validation TLS.
+- Contourner les vérifications d'intégrité pour améliorer les performances.
+- Permettre au LLM de modifier les politiques de sécurité applicables.
+- Introduire un fallback non sécurisé.
+- Utiliser une configuration obsolète en contradiction avec les règles de validité et de sécurité existantes.
+- Introduire de nouvelles exceptions de sécurité non justifiées.
+
+Toute optimisation du chargement ou de la mise en cache des configurations doit conserver les mêmes garanties de confiance.
+
+Une nouvelle configuration signée et validée doit être prise en compte conformément aux règles actuelles, même si cela invalide un cache ou impose une réévaluation de la session.
+
+La résilience ne doit jamais permettre de continuer une opération avec une configuration dont l'intégrité, l'authenticité ou l'autorisation ne sont pas établies.
+
+## 7. Conservation des responsabilités architecturales
+
+Identifie précisément les responsabilités actuelles :
+
+- Extension VS Code.
+- Gateway Java.
+- Runtime Python.
+- Mistral Vibe embarqué.
+- Agent Loop.
+- Gestionnaire de contexte.
+- Gestionnaire de sessions.
+- Gestionnaire de jobs.
+- Persistance.
+- Moniteur d'intégrité.
+- Gestionnaire de policies.
+- Chargeur de `ai-harness-config`.
+- Gestionnaire des outils natifs.
+- Client MCP.
+- Mécanismes d'authentification.
+- Fournisseur LLM.
+
+Conserve cette répartition des responsabilités.
+
+Ne crée pas deux boucles agentiques concurrentes.
+
+Ne crée pas deux sources de vérité concurrentes pour les sessions, les conversations ou les checkpoints.
+
+Ne duplique pas un mécanisme déjà implémenté par la gateway ou le runtime.
+
+Ne transfère pas arbitrairement les responsabilités de gouvernance à Vibe.
+
+Si une fonctionnalité native de Vibe peut être réutilisée sans modifier les frontières de sécurité existantes, privilégie cette réutilisation.
+
+Dans le cas contraire, adapte le principe architectural côté composant responsable.
+
+## 8. Périmètre des modifications
+
+| Composant | Règle |
+|---|---|
+| Gateway Java | Optimisations internes autorisées |
+| Bridge Python | Optimisations internes autorisées |
+| Vibe embarqué | Conservation du runtime et de la version |
+| Agent Loop | Stabilisation sans transfert arbitraire de responsabilité |
+| Gestionnaire de contexte | Optimisation autorisée |
+| Persistance | Optimisation incrémentale autorisée |
+| Checkpoints | Stabilisation autorisée |
+| Extension VS Code | Adaptations compatibles autorisées |
+| Design de l'IHM | Conservation |
+| GitLab | Externalisation actuelle conservée |
+| AI Policies | Mécanisme actuel conservé |
+| ai-harness-config | Mécanisme actuel conservé |
+| Signatures cryptographiques | Garanties actuelles conservées |
+| Outils natifs | Gouvernance et compatibilité conservées |
+| Serveurs MCP | Mécanisme d'intégration actuel conservé |
+| Packaging VSIX | Contrat de distribution conservé |
+| API publiques | Compatibilité conservée |
+| Authentification et secrets | Mécanismes actuels conservés |
+
+Une modification d'un composant protégé doit être limitée au strict nécessaire et accompagnée de preuves de non-régression.
+
+---
+
+# PARTIE 2 — ANALYSE DE L'EXISTANT ET RÉFÉRENCE MISTRAL VIBE
+
+## 9. Sources de référence
+
+Analyse :
+
+- Le dépôt actuel d'ODS-Entreprise.
+- Le fichier `benchmark.md`, s'il est disponible.
+- Les journaux d'exécution disponibles.
+- Les tests existants.
+- Les configurations de build.
+- Les pipelines CI/CD.
+- Les mécanismes de packaging VSIX.
+- Le runtime Python embarqué.
+- Les mécanismes d'externalisation GitLab.
+- Les mécanismes de signature.
+- La documentation architecturale.
+
+Utilise également comme référence technique le code source officiel de Mistral Vibe :
+
+https://github.com/mistralai/mistral-vibe
+
+Version de référence initiale :
+
+https://github.com/mistralai/mistral-vibe/tree/v3.0.3
+
+Identifie la version exacte réellement embarquée dans ODS-Entreprise.
+
+Analyse en priorité les mécanismes disponibles dans cette version concernant :
+
+- Session Lease.
+- Session Resume.
+- Persistance des messages.
+- Écriture incrémentale.
+- Compaction.
+- Agent Loop.
+- Gestion des appels LLM.
+- Gestion des erreurs.
+- Récupération des outils.
+- Streaming.
+- App Server.
+- Télémétrie.
+
+Examine notamment les fichiers suivants lorsqu'ils existent :
+
+- `vibe/core/session/session_lease.py`
+- `vibe/core/session/resume_sessions.py`
+- `vibe/core/session/`
+- `vibe/core/llm/`
+- `vibe/core/telemetry/`
+- `vibe/app_server/`
+
+Pour chaque mécanisme étudié, indique :
+
+- La version ou le commit.
+- Le fichier source.
+- La classe ou la méthode.
+- Le fonctionnement réel.
+- Les garanties fournies.
+- Les limitations.
+- Les tests associés.
+- La possibilité de réutilisation ou d'adaptation dans ODS-Entreprise.
+
+Ne suppose pas qu'une fonctionnalité existe sans vérifier le code.
+
+Si le dépôt public n'est pas accessible, utilise le runtime embarqué disponible localement et documente les limitations de l'analyse.
+
+GitHub est une source de référence pour l'analyse et le développement uniquement. Il ne doit pas devenir une dépendance runtime ou une nouvelle dépendance du build officiel.
+
+Toute réutilisation de code source externe doit respecter les licences et les règles de l'entreprise.
+
+## 10. Cartographie du cycle de vie réel
+
+Analyse le chemin complet d'une demande utilisateur :
+
+```text
+Utilisateur
+ → Extension VS Code
+ → Gateway
+ → Vérification de sécurité
+ → Session
+ → Job
+ → Boucle agentique
+ → Construction du contexte
+ → Bridge Python
+ → Runtime Vibe embarqué
+ → Fournisseur LLM
+ → Exécution gouvernée des outils
+ → Persistance
+ → Checkpoint
+ → Événements
+ → Interface utilisateur
+```
+
+Adapte cette représentation à l'architecture réellement observée.
+
+Pour chaque étape, identifie les responsabilités, les données échangées, les appels synchrones et asynchrones, les points de défaillance, les transactions, les verrous, les retries, les contrôles de sécurité et les sources de latence.
+
+Avant toute modification, crée une baseline fonctionnelle, architecturale, de sécurité et de performance.
+
+Identifie les modifications locales déjà présentes dans le dépôt et préserve le travail de l'utilisateur.
+
+N'écrase pas les modifications non commitées.
+
+---
+
+# PARTIE 3 — STABILITÉ DES SESSIONS ET CONCURRENCE
+
+## 11. Single Writer Principle
+
+Inspire-toi du mécanisme SessionLease de Mistral Vibe.
+
+Garantis qu'une conversation ne peut avoir qu'un seul propriétaire autorisé à modifier son état d'exécution agentique à un instant donné.
+
+Analyse les mécanismes existants tels que `claimTurn` avant d'introduire une nouvelle abstraction.
+
+Couvre :
+
+- Création de job.
+- Reprise.
+- Retry.
+- Reconnexion.
+- Double clic utilisateur.
+- Workers concurrents.
+- Workers orphelins.
+- Redémarrage de la gateway.
+- Crash du moteur Python.
+
+Utilise un mécanisme atomique adapté à l'architecture réelle.
+
+Si nécessaire, implémente un lease comprenant un propriétaire, une durée de validité, un heartbeat, une libération contrôlée et un mécanisme de fencing empêchant un ancien worker de modifier une session récupérée.
+
+Les conversations indépendantes doivent pouvoir fonctionner en parallèle.
+
+Ne sérialise pas globalement toutes les conversations.
+
+L'exécution parallèle d'outils indépendants reste possible lorsqu'elle est compatible avec les contrôles existants.
+
+## 12. Identifiants stables et Smart Resume
+
+Conserve ou clarifie les identifiants existants :
+
+```text
+sessionId
+jobId
+turnId
+attemptId
+requestId
+toolExecutionId
+eventId
+```
+
+Une reprise technique ne doit pas créer systématiquement une nouvelle conversation ou un nouveau job logique.
+
+Une nouvelle tentative doit être distinguée de la tâche utilisateur initiale.
+
+Lors d'une reprise, restaure :
+
+- Le checkpoint valide.
+- L'historique nécessaire.
+- Les objectifs.
+- Les contraintes.
+- Le plan d'exécution.
+- Les étapes terminées.
+- Les étapes restantes.
+- Les résultats d'outils disponibles.
+- Les métriques cumulées.
+- Les décisions de sécurité encore valides.
+
+Une reprise ne doit pas entraîner automatiquement une relecture complète du projet ni une réexécution des opérations déjà terminées.
+
+Le bouton « Reprendre » doit continuer la tâche logique existante lorsque cela est possible et autorisé.
+
+Préserve les contrats des API existantes et la compatibilité de l'IHM.
+
+## 13. Récupération des conflits de checkpoint
+
+Analyse les conflits de révision et les écritures concurrentes.
+
+Implémente une récupération contrôlée :
+
+```text
+CONFLICT
+ → Vérifier la propriété de la session
+ → Relire l'état persistant
+ → Identifier les événements enregistrés
+ → Réconcilier uniquement les changements compatibles
+ → Retry borné
+ → Continuer depuis le dernier état valide
+```
+
+Si le worker a perdu son droit d'écriture, il doit cesser proprement les écritures.
+
+Interdis la fusion aveugle d'historiques divergents.
+
+Le retry d'une sauvegarde ne doit pas provoquer un nouvel appel LLM ni une nouvelle exécution d'outil si le résultat est déjà disponible.
+
+Si la récupération échoue, conserve un état cohérent et reprenable.
+
+---
+
+# PARTIE 4 — RÉSILIENCE AUTOMATIQUE
+
+## 14. Machine à états
+
+Analyse et améliore la machine à états existante.
+
+Distingue notamment :
+
+```text
+RUNNING
+WAITING_FOR_LLM
+WAITING_FOR_TOOL
+WAITING_FOR_USER
+CHECKPOINTING
+VERIFYING_INTEGRITY
+SUSPENDED
+RECOVERING
+COMPACTING
+RETRYING
+COMPLETED
+FAILED
+CANCELLED
+COMPROMISED
+```
+
+Ces états sont conceptuels. Réutilise les états existants lorsqu'ils couvrent déjà les besoins.
+
+Une suspension temporaire ne doit pas devenir automatiquement un échec définitif.
+
+Les transitions doivent être déterministes, contrôlées, persistées et testées.
+
+Un job annulé, terminé ou compromis ne doit pas être réactivé automatiquement en contradiction avec son état.
+
+## 15. Auto Recovery Manager
+
+Implémente ou améliore un mécanisme centralisé de récupération des erreurs.
+
+| Incident | Comportement attendu |
+|---|---|
+| Timeout réseau | Retry borné si approprié |
+| HTTP 429 | Respect de Retry-After |
+| HTTP 502/503/504 | Retry avec backoff |
+| Crash Python | Redémarrage du runtime embarqué |
+| Conflit de checkpoint | Récupération contrôlée |
+| Perte de connexion IHM | Reconnexion et restauration |
+| Erreur temporaire d'outil | Retry si opération sûre |
+| Arguments d'outil invalides | Correction bornée |
+| Saturation du contexte | Compaction et reprise |
+| Suspension temporaire | Attente et reprise autorisée |
+| Erreur d'authentification | Renouvellement conforme ou arrêt |
+| Signature invalide | Application des règles de sécurité |
+| Compromission | Arrêt sécurisé |
+
+Utilise selon les besoins :
+
+- Exponential Backoff.
+- Jitter.
+- Retry Budget.
+- Circuit Breaker.
+- Heartbeat.
+- Timeout différencié.
+- Checkpoint Recovery.
+- Détection des workers orphelins.
+
+Évite les retries imbriqués entre la gateway, le bridge et le moteur Vibe.
+
+Identifie un responsable unique pour chaque catégorie de retry.
+
+Les erreurs techniques déterministes doivent être récupérées par le harnais sans solliciter inutilement le LLM.
+
+Aucune boucle infinie de récupération ne doit être possible.
+
+Respecte les budgets de temps, de tokens et de tentatives.
+
+---
+
+# PARTIE 5 — COMPLÉTION AUTOMATIQUE
+
+## 16. Auto Completion
+
+Le harnais doit pouvoir poursuivre automatiquement une tâche complexe jusqu'à sa complétion réelle dans les limites autorisées.
+
+La fin d'une réponse LLM ne signifie pas nécessairement la fin du job.
+
+Distingue :
+
+- Fin de requête LLM.
+- Fin d'appel d'outil.
+- Fin de tour.
+- Fin d'étape.
+- Fin de job.
+
+La boucle cible doit suivre le principe suivant :
+
+```text
+Analyser les objectifs
+ → Construire ou actualiser le plan
+ → Exécuter les actions autorisées
+ → Persister la progression
+ → Vérifier les résultats
+ → Récupérer les incidents récupérables
+ → Identifier le travail restant
+ → Continuer automatiquement
+ → Valider les critères de complétion
+ → Terminer le job
+```
+
+Si la tâche demeure incomplète et que la poursuite est autorisée, continue automatiquement.
+
+Ne demande pas systématiquement à l'utilisateur de cliquer sur « Reprendre » ou d'envoyer « Continue ».
+
+Analyse les raisons d'arrêt du fournisseur LLM, notamment les appels d'outils et les limites de génération.
+
+Privilégie des critères déterministes de complétion.
+
+Ne déclenche pas systématiquement un appel LLM supplémentaire pour vérifier une information que le harnais possède déjà.
+
+Détecte les boucles improductives, les répétitions d'actions et l'absence de progression.
+
+Arrête ou suspends correctement lorsque :
+
+- Le budget autorisé est épuisé.
+- Une autorisation utilisateur est nécessaire.
+- Une décision métier indispensable manque.
+- Une opération externe présente un état incertain.
+- Une erreur de sécurité est détectée.
+- La récupération automatique n'est plus possible.
+
+Ne déclare jamais une tâche terminée si les critères obligatoires ne sont pas satisfaits.
+
+## 17. Plan d'exécution persistant
+
+Le plan d'exécution doit être structuré, persistant et associé au job.
+
+Chaque étape doit disposer, lorsque nécessaire, d'un identifiant stable, d'une description, d'un statut, de dépendances et de références vers ses résultats.
+
+Statuts conceptuels :
+
+```text
+PENDING
+IN_PROGRESS
+COMPLETED
+BLOCKED
+FAILED
+SKIPPED
+```
+
+Le plan doit pouvoir évoluer pendant l'exécution.
+
+Ses modifications doivent être incrémentales.
+
+Évite de régénérer et retransmettre le plan complet à chaque changement.
+
+Les étapes terminées doivent rester disponibles après un crash, une reprise ou une compaction.
+
+Conserve le design actuel de l'interface et les mécanismes d'affichage existants.
+
+---
+
+# PARTIE 6 — PERSISTANCE INCRÉMENTALE
+
+## 18. Incremental Persistence et Append-only Journal
+
+Analyse les mécanismes actuels de persistance des conversations, messages, jobs, plans et checkpoints.
+
+Identifie les réécritures complètes inutiles.
+
+Inspire-toi des mécanismes de persistance incrémentale de Vibe.
+
+Favorise, lorsque compatible avec l'architecture :
+
+- Écritures incrémentales.
+- Journal append-only.
+- Transactions atomiques.
+- Événements ordonnés.
+- Snapshots périodiques.
+- Checkpoints cohérents.
+- Projections de lecture.
+- Déduplication.
+- Reconstruction déterministe.
+
+Événements conceptuels :
+
+```text
+SESSION_CREATED
+JOB_STARTED
+PLAN_UPDATED
+LLM_RESPONSE_RECEIVED
+MESSAGE_DELTA
+MESSAGE_COMPLETED
+TOOL_CALL_STARTED
+TOOL_CALL_COMPLETED
+TOOL_CALL_FAILED
+CHECKPOINT_CREATED
+SESSION_SUSPENDED
+SESSION_RESUMED
+CONTEXT_COMPACTED
+JOB_COMPLETED
+```
+
+Ne transforme pas obligatoirement toute l'architecture en Event Sourcing.
+
+Réutilise la technologie de persistance actuelle lorsque cela est possible.
+
+N'introduis pas une nouvelle base de données ou un broker externe sans nécessité démontrée et autorisation.
+
+Ne réécris pas l'intégralité de la conversation à chaque nouvelle étape lorsque seule une information a changé.
+
+Ne réalise pas non plus une transaction coûteuse pour chaque token reçu. Utilise des lots ou des intervalles de flush adaptés.
+
+Définis clairement les garanties de durabilité et les conditions de récupération après interruption.
+
+Préserve la compatibilité avec les sessions existantes et les données déjà persistées.
+
+## 19. Checkpoint Recovery
+
+Crée des checkpoints aux frontières significatives :
+
+- Avant une opération externe importante, si nécessaire.
+- Après une réponse LLM exploitable.
+- Après une exécution d'outil.
+- Après une étape du plan.
+- Avant suspension.
+- Après compaction.
+- Lors d'un arrêt contrôlé.
+
+Lors d'une récupération :
+
+```text
+Charger le dernier snapshot valide
+ → Rejouer les événements nécessaires
+ → Vérifier la cohérence
+ → Identifier les opérations terminées
+ → Réconcilier les opérations en cours
+ → Reprendre la tâche
+```
+
+Ne restaure jamais une session en contournant ses exigences de sécurité.
+
+Évite de dupliquer les données entre les snapshots, événements, checkpoints et historiques.
+
+## 20. Idempotence
+
+Chaque invocation d'outil doit pouvoir être identifiée de manière stable.
+
+Distingue les opérations :
+
+- En lecture seule.
+- Idempotentes.
+- Modifiant des fichiers.
+- Modifiant un état externe.
+- Destructives.
+- Non idempotentes.
+
+Une opération déjà terminée et persistée ne doit pas être rejouée automatiquement lors d'une reprise.
+
+Si une opération externe a potentiellement réussi avant un crash, vérifie son état avant de la rejouer.
+
+Pour une opération non idempotente dont le résultat demeure inconnu, applique les règles de sécurité et d'autorisation existantes.
+
+Ne prétends pas garantir une exécution exactement une fois lorsque le système externe ne fournit pas les mécanismes nécessaires.
+
+---
+
+# PARTIE 7 — OPTIMISATION DES TOKENS
+
+## 21. Audit des requêtes LLM
+
+Analyse la construction exacte des requêtes envoyées au modèle.
+
+Mesure ou estime séparément :
+
+- System prompt.
+- Policies.
+- Définitions d'outils.
+- Skills.
+- Agents.
+- Historique.
+- Résultats d'outils.
+- Fichiers lus.
+- Plans.
+- Résumés.
+- Messages de retry.
+- Informations techniques internes.
+
+Détecte les duplications entre la gateway et Vibe.
+
+Vérifie si les mêmes instructions sont injectées plusieurs fois.
+
+Ne supprime pas une instruction de sécurité simplement parce qu'elle consomme des tokens.
+
+Ne modifie pas le contenu des policies signées pour réduire la consommation.
+
+Ne transforme pas les policies obligatoires en contenu facultatif chargé à la demande.
+
+Toute optimisation doit préserver leur sémantique, leur priorité et leur application effective.
+
+## 22. Smart Context Manager
+
+Améliore le gestionnaire de contexte existant.
+
+Le contexte envoyé au LLM doit contenir les informations utiles à la décision courante, sans croissance incontrôlée.
+
+Organisation conceptuelle :
+
+```text
+Instructions système stables
+ + Policies obligatoires et validées
+ + Outils autorisés
+ + Objectifs et contraintes
+ + Résumé de session
+ + Progression utile
+ + Informations techniques pertinentes
+ + Historique récent
+ + Résultats d'outils nécessaires
+ + Demande courante
+```
+
+Préserve toujours les instructions obligatoires.
+
+Évite d'envoyer systématiquement :
+
+- Les anciens logs complets.
+- Les résultats d'outils redondants.
+- Les fichiers déjà lus et inchangés.
+- Les plans complets inchangés.
+- Les checkpoints techniques bruts.
+- Les informations sans valeur pour le modèle.
+
+L'historique complet doit rester disponible dans la persistance.
+
+Préserve les associations entre appels d'outils et résultats, ainsi que les contraintes du protocole fournisseur.
+
+Vérifie que la gateway et Vibe ne réalisent pas deux opérations de compaction concurrentes ou contradictoires.
+
+Identifie une source de vérité pour le contexte et un responsable explicite de sa compaction.
+
+## 23. Automatic Context Compaction
+
+Déclenche automatiquement la compaction selon :
+
+- La capacité réelle du modèle.
+- Les tokens d'entrée actuels.
+- Le budget de sortie réservé.
+- La taille prévisible des résultats d'outils.
+- La croissance de l'historique.
+
+Préserve impérativement :
+
+- Demande initiale.
+- Objectifs.
+- Contraintes fonctionnelles.
+- Contraintes de sécurité.
+- Décisions architecturales.
+- Étapes terminées.
+- Étapes restantes.
+- Fichiers modifiés.
+- Résultats importants.
+- Erreurs non résolues.
+- Références utiles.
+
+Les policies et configurations signées ne doivent pas être remplacées par un résumé généré par un LLM.
+
+Privilégie la réduction déterministe, la déduplication et la sélection du contexte avant la synthèse par LLM.
+
+La compaction elle-même doit posséder un budget mesurable.
+
+En cas d'échec, conserve le dernier contexte cohérent.
+
+Ne supprime jamais l'historique persistant original pour le remplacer par un résumé.
+
+## 24. Prompt Caching
+
+Le benchmark de référence mentionne un taux de cache de 53,8 %. Vérifie cette mesure sur la version actuelle.
+
+Optimise la stabilité du préfixe lorsque le fournisseur supporte le prompt caching correspondant.
+
+Analyse :
+
+- Stabilité du system prompt.
+- Stabilité de l'ordre des outils.
+- Sérialisation des définitions d'outils.
+- Position des données dynamiques.
+- Impact des reprises.
+- Impact de la compaction.
+- Impact des changements de configuration.
+- Comportement du fournisseur.
+
+Évite les timestamps et identifiants techniques inutiles dans les parties stables.
+
+Une modification de policy, de permission, de signature ou de configuration doit être prise en compte conformément au mécanisme existant, même si elle provoque une invalidation du cache.
+
+Ne sacrifie jamais la sécurité au bénéfice du cache.
+
+Distingue :
+
+- Prompt caching fournisseur.
+- Cache de réponses.
+- Cache de lecture des fichiers.
+- Cache de résultats d'outils.
+- Cache des configurations validées.
+
+N'introduis pas de cache global de réponses agentiques sans démontrer sa validité et son isolation.
+
+## 25. Réduction des lectures redondantes
+
+Analyse les lectures répétitives des mêmes fichiers.
+
+Mets en place, si compatible avec l'existant, un suivi comprenant :
+
+```text
+Chemin
+Version ou empreinte du contenu
+Plage de lignes
+Référence du résultat
+Périmètre d'autorisation
+État de validité
+```
+
+Favorise :
+
+- Recherche ciblée avant lecture complète.
+- Lecture par plage de lignes.
+- Recherche de symboles.
+- Pagination.
+- Résultats synthétiques.
+- Références vers les résultats complets.
+- Regroupement des appels indépendants.
+- Réutilisation des résultats valides.
+
+Invalide les résultats lorsque le fichier, le workspace, les permissions ou les configurations applicables changent.
+
+Ne contourne jamais les contrôles d'accès aux fichiers.
+
+Ne masque pas les erreurs importantes de compilation ou de test lors de la réduction des résultats.
+
+## 26. Token Budget Manager
+
+Suis les métriques suivantes :
+
+- Tokens d'entrée.
+- Tokens de sortie.
+- Tokens en cache.
+- Tokens hors cache.
+- Tokens de compaction.
+- Tokens de raisonnement, si disponibles.
+- Tokens consommés par les retries.
+- Consommation cumulée par job.
+- Consommation cumulée par session.
+
+Le budget doit être configurable et adapté au modèle.
+
+Une reprise ne doit pas remettre artificiellement à zéro la consommation du job.
+
+Détecte les boucles improductives et les consommations anormales.
+
+Distingue les métriques mesurées des estimations.
+
+Ne compte pas deux fois les tokens en cache lorsqu'ils sont inclus dans les tokens d'entrée.
+
+---
+
+# PARTIE 8 — OPTIMISATION DES PERFORMANCES
+
+## 27. Warm Bridge avec Vibe embarqué
+
+Analyse si le bridge Python est recréé à chaque appel LLM.
+
+Vérifie le surcoût observé dans le benchmark, notamment les initialisations Python, SSL/TLS et les créations répétées du client HTTP.
+
+Si cette cause est confirmée, implémente un processus Python persistant utilisant exclusivement le runtime Vibe déjà embarqué dans le VSIX.
+
+Architecture conceptuelle :
+
+```text
+Extension VS Code
+ → Gateway Java
+ → Bridge Python persistant
+ → Vibe embarqué dans le VSIX
+ → Fournisseur LLM
+```
+
+Le processus doit être géré par les composants existants.
+
+Il doit prendre en charge :
+
+- Démarrage sécurisé.
+- Vérification d'intégrité.
+- Corrélation des requêtes.
+- Isolation des sessions.
+- Réutilisation sécurisée des ressources.
+- Health checks.
+- Heartbeats.
+- Timeouts.
+- Annulation.
+- Détection des crashes.
+- Redémarrage contrôlé.
+- Arrêt propre.
+- Gestion de la mémoire.
+- Renouvellement conforme des identifiants.
+
+Le processus ne doit jamais conserver des autorisations obsolètes.
+
+Ne réutilise pas un contexte, une connexion ou des secrets entre des périmètres incompatibles.
+
+Ne modifie pas le mécanisme d'authentification existant.
+
+Ne crée pas de service réseau exposé inutilement.
+
+Ne crée pas une seconde boucle agentique si la gateway possède déjà cette responsabilité.
+
+Si une compromission est détectée, applique immédiatement les mécanismes d'arrêt sécurisé au processus persistant.
+
+## 28. Streaming de bout en bout
+
+Analyse la chaîne :
+
+```text
+Fournisseur LLM
+ → Runtime Vibe
+ → Bridge Python
+ → Gateway
+ → Extension
+ → IHM
+```
+
+Lorsque compatible avec le fournisseur et les mécanismes existants, implémente un streaming progressif des réponses et événements.
+
+Prends en charge :
+
+- Fragments de texte.
+- Appels d'outils.
+- Résultats autorisés.
+- Progression.
+- Plan d'exécution.
+- Changements d'état.
+- Erreurs récupérables.
+- Métriques finales.
+
+Gère correctement les fragments, l'ordre, les duplications, la contre-pression, les clients lents, la reconnexion et l'annulation.
+
+Un outil ne doit être exécuté qu'après réception complète et validation de ses arguments.
+
+Le streaming ne doit pas contourner les contrôles de sécurité ou les mécanismes de filtrage.
+
+Préserve le comportement de l'IHM et la compatibilité avec les modes existants.
+
+Mesure le TTFT du fournisseur et le délai jusqu'au premier fragment affichable séparément.
+
+## 29. Optimisation IPC et traitements internes
+
+Mesure les latences internes.
+
+Recherche :
+
+- Sérialisations JSON répétitives.
+- Copies inutiles.
+- Appels IPC redondants.
+- Initialisations répétées.
+- Blocages de threads.
+- Transactions longues.
+- Polling excessif.
+- Attentes évitables.
+- Saturation des files d'attente.
+- Écritures disque excessives.
+
+Utilise des files bornées et des mécanismes asynchrones lorsque leur intérêt est démontré.
+
+Ne parallélise pas des opérations dépendantes ou incompatibles avec les garanties de concurrence et de sécurité.
+
+---
+
+# PARTIE 9 — SÉCURITÉ ET DISPONIBILITÉ
+
+## 30. Suspension différente d'un échec
+
+Analyse le moniteur d'intégrité existant et son interaction avec les jobs.
+
+Le benchmark mentionne des suspensions déclenchées par des écritures légitimes et des vérifications potentiellement plus longues que le timeout du worker.
+
+Vérifie les causes réelles.
+
+Distingue :
+
+- Artefacts exécutables protégés.
+- Runtime Vibe embarqué.
+- Policies signées.
+- Configurations `ai-harness-config` signées.
+- Fichiers légitimement modifiables.
+- Journaux.
+- Bases runtime.
+- Checkpoints.
+- Fichiers temporaires.
+
+Les écritures légitimes ne doivent pas provoquer des interruptions injustifiées.
+
+Cependant, ne retire aucun artefact protégé du périmètre de vérification pour améliorer les performances.
+
+Toute évolution du périmètre de surveillance doit être justifiée par le modèle de menace et conserver les garanties existantes.
+
+Étudie :
+
+- Vérification incrémentale sécurisée.
+- Réduction des scans redondants.
+- Regroupement contrôlé des événements.
+- Coordination entre le moniteur et les workers.
+- Timeouts adaptés aux mesures.
+- Séparation entre données modifiables et artefacts protégés.
+
+Pendant une suspension, les opérations protégées doivent rester bloquées.
+
+Si l'intégrité est confirmée, reprends la tâche depuis un état cohérent.
+
+Si une compromission est détectée, arrête les opérations conformément aux règles existantes.
+
+Ne transforme jamais une erreur de signature ou une compromission en simple incident récupérable.
+
+## 31. Synchronisation des policies et configurations avec les sessions
+
+Analyse le comportement du harnais lorsqu'une policy ou une configuration externalisée change pendant une tâche active.
+
+Préserve les règles actuelles de chargement, de versionnement, de validité et de rafraîchissement.
+
+Vérifie que :
+
+- Le processus Python persistant ne conserve pas indéfiniment une ancienne configuration.
+- Une reprise n'utilise pas automatiquement des autorisations révoquées.
+- Un cache ne masque pas une mise à jour obligatoire.
+- Une compaction ne supprime pas les règles applicables.
+- Une nouvelle tentative ne contourne pas les contrôles actuels.
+- Une signature invalide ne permet pas l'activation d'une nouvelle configuration.
+- Un changement de configuration n'entraîne pas une perte injustifiée de l'historique utilisateur.
+
+Conserve une référence identifiable à la version des policies et configurations utilisées lorsque cela est compatible avec l'existant.
+
+La continuité d'une session ne signifie pas la conservation indéfinie de ses anciennes autorisations.
+
+---
+
+# PARTIE 10 — OBSERVABILITÉ
+
+## 32. Télémétrie structurée
+
+Collecte lorsque disponible :
+
+### LLM
+
+- Nombre de requêtes.
+- Tokens d'entrée et de sortie.
+- Tokens en cache.
+- Taux de cache.
+- TTFT.
+- Temps de génération.
+- Vitesse de génération.
+- Raisons d'arrêt.
+- Retries.
+
+### Harnais
+
+- Nombre de jobs et tentatives.
+- Nombre de tours.
+- Nombre de reprises.
+- Conflits de checkpoint.
+- Conflits récupérés.
+- Workers interrompus.
+- Temps de persistance.
+- Temps de construction du contexte.
+- Temps de compaction.
+- Temps de vérification d'intégrité.
+- Temps d'initialisation Python.
+- Temps IPC.
+- CPU et mémoire.
+
+### Outils
+
+- Nombre d'appels.
+- Appels par outil.
+- Durées.
+- Erreurs.
+- Retries.
+- Appels redondants.
+- Volumes transmis au LLM.
+- Relectures de fichiers.
+
+### Fonctionnel
+
+- Taux de complétion.
+- Taux de récupération.
+- Reprises manuelles.
+- Opérations dupliquées.
+- Tâches abandonnées.
+- Qualité des résultats.
+
+Corrèle les événements par session, job, tour, tentative et invocation.
+
+Ne journalise pas les secrets, tokens d'authentification, clés privées, prompts confidentiels ou données sensibles non nécessaires.
+
+L'observabilité ne doit pas devenir une source significative de consommation de tokens.
+
+---
+
+# PARTIE 11 — NON-RÉGRESSION OBLIGATOIRE
+
+## 33. Baseline avant modification
+
+Avant toute modification :
+
+1. Identifie les versions des composants.
+2. Identifie les prérequis réels Java, Python, Node.js et TypeScript.
+3. Exécute les tests existants disponibles.
+4. Vérifie le build existant.
+5. Vérifie le packaging VSIX.
+6. Cartographie les comportements fonctionnels.
+7. Cartographie les mécanismes GitLab.
+8. Cartographie les mécanismes de signature.
+9. Cartographie les contrôles d'intégrité.
+10. Enregistre les performances initiales.
+11. Identifie les défauts préexistants.
+
+Ne considère pas un défaut déjà présent avant modification comme une régression introduite par l'optimisation.
+
+Inversement, ne masque pas une nouvelle régression derrière un défaut préexistant.
+
+## 34. Tests de résilience et de persistance
+
+Ajoute des tests couvrant :
+
+- Workers concurrents.
+- Double clic sur Reprendre.
+- Conflits de checkpoint.
+- Expiration et récupération d'un lease.
+- Écriture tardive d'un ancien propriétaire.
+- Crash du moteur Python.
+- Redémarrage de la gateway.
+- Timeout réseau.
+- HTTP 429 et HTTP 503.
+- Interruption pendant une écriture.
+- Checkpoint incomplet.
+- Événement dupliqué.
+- Reconnexion IHM.
+- Reprise après exécution d'un outil.
+- Annulation pendant la récupération.
+- Épuisement du budget.
+- Compaction interrompue.
+- Détection d'une boucle improductive.
+- Complétion automatique d'une tâche longue.
+
+Utilise des tests d'injection de pannes déterministes.
+
+## 35. Tests spécifiques à Vibe embarqué et au VSIX
+
+Vérifie impérativement :
+
+- Présence du runtime Vibe dans le VSIX généré.
+- Conservation de sa version.
+- Conservation de son mécanisme de packaging.
+- Conservation de son mécanisme de démarrage.
+- Installation sur un environnement propre conforme aux prérequis officiels.
+- Fonctionnement sans installation globale de Vibe.
+- Absence de téléchargement runtime de Vibe.
+- Absence de dépendance runtime vers GitHub ou PyPI pour Vibe.
+- Compatibilité du bridge persistant avec le runtime embarqué.
+- Redémarrage du bridge après crash.
+- Arrêt propre lors de la fermeture de l'extension.
+- Isolation entre sessions.
+- Conservation des contrôles d'intégrité.
+- Conservation des mécanismes de build existants.
+
+Inspecte le contenu réel du package VSIX produit.
+
+Ne te limite pas aux tests unitaires du bridge.
+
+## 36. Tests spécifiques aux AI Policies et à ai-harness-config
+
+Ajoute ou conserve des tests couvrant :
+
+- Récupération d'une configuration depuis GitLab.
+- Chargement d'une policy valide.
+- Validation d'une signature valide.
+- Rejet ou traitement sécurisé d'une signature invalide.
+- Modification d'un fichier après signature.
+- Modification du manifeste.
+- Mise à jour de configuration valide.
+- GitLab temporairement indisponible.
+- Erreur de récupération.
+- Gestion du cache existant.
+- Configuration expirée ou révoquée, lorsque applicable.
+- Redémarrage du harnais.
+- Reprise d'une session après mise à jour.
+- Changement de permissions pendant une tâche.
+- Tentative d'utilisation d'une configuration non autorisée.
+- Conservation de la chaîne de confiance.
+- Conservation de tous les contrôles existants.
+
+Les comportements attendus doivent être dérivés des règles actuelles du projet.
+
+N'introduis pas une stratégie alternative de fallback non prévue par la politique de sécurité.
+
+## 37. Tests de compatibilité fonctionnelle
+
+Vérifie :
+
+- Conversations existantes.
+- Nouvelles conversations.
+- Historique.
+- Reprise.
+- Annulation.
+- Streaming.
+- Plan d'exécution.
+- Outils natifs.
+- Serveurs MCP.
+- Skills et agents existants.
+- Authentification.
+- Gouvernance.
+- API publiques.
+- Événements de l'IHM.
+- Paramètres utilisateur.
+- Configurations d'entreprise.
+- Installation et mise à jour de l'extension.
+
+Ne supprime pas les tests existants.
+
+Ne modifie pas une assertion uniquement pour faire passer un test.
+
+Ne désactive pas un contrôle de sécurité pour obtenir un benchmark favorable.
+
+---
+
+# PARTIE 12 — BENCHMARK ET CRITÈRES MESURABLES
+
+## 38. Comparaison avant/après
+
+Compare la version initiale et la version optimisée d'ODS-Entreprise.
+
+Lorsque possible, ajoute Mistral Vibe comme référence externe.
+
+Utilise :
+
+- Même modèle.
+- Même fournisseur.
+- Même projet.
+- Même commit initial.
+- Même prompt.
+- Même environnement.
+- Paramètres comparables.
+- Conditions de cache documentées.
+- Plusieurs répétitions lorsque possible.
+
+Compare séparément cache froid et cache chaud.
+
+Évalue également la qualité des résultats.
+
+Une tâche incomplète qui consomme moins de tokens ne constitue pas un gain valide.
+
+| Indicateur | Avant | Après | Vibe | Gain |
+|---|---|---|---|---|
+| Durée totale | | | | |
+| TTFT | | | | |
+| Tokens d'entrée | | | | |
+| Tokens de sortie | | | | |
+| Tokens hors cache | | | | |
+| Taux de cache | | | | |
+| Appels LLM | | | | |
+| Appels d'outils | | | | |
+| Relectures | | | | |
+| Jobs par tâche | | | | |
+| Reprises manuelles | | | | |
+| Conflits | | | | |
+| Workers interrompus | | | | |
+| Temps IPC | | | | |
+| Temps Python | | | | |
+| Temps de persistance | | | | |
+| Temps de vérification | | | | |
+| Taux de complétion | | | | |
+
+Mesure p50 et p95 lorsque le nombre d'échantillons le permet.
+
+Utilise les statuts :
+
+```text
+MEASURED
+ESTIMATED
+UNAVAILABLE
+NOT_COMPARABLE
+```
+
+N'invente aucune valeur.
+
+## 39. Objectifs d'optimisation
+
+Les objectifs suivants sont des cibles expérimentales, pas des résultats garantis :
+
+- Réduction de 30 à 50 % des tokens d'entrée sur les tâches longues présentant des redondances importantes.
+- Réduction de 20 à 40 % du temps d'exécution lorsque les surcoûts du harnais le permettent.
+- Réduction significative des relectures inutiles.
+- Suppression des démarrages Python répétitifs non nécessaires.
+- Meilleure exploitation du prompt caching.
+- Réduction significative des appels LLM inutiles.
+- Un seul propriétaire actif par conversation.
+- Un seul job logique pour une même tâche reprise.
+- Zéro mort de worker dans les scénarios contrôlés de conflit récupérable.
+- Zéro échec définitif dans les scénarios contrôlés de suspension temporaire résolue.
+- Zéro duplication dans les scénarios où l'idempotence est garantie.
+- Réduction des interventions manuelles.
+- Maintien ou amélioration de la qualité fonctionnelle.
+
+Objectifs non négociables :
+
+- Vibe toujours embarqué dans le VSIX.
+- Externalisation GitLab conservée.
+- AI Policies conservées.
+- ai-harness-config conservé.
+- Signatures et chaîne de confiance conservées.
+- Aucun affaiblissement de sécurité accepté.
+- Aucune régression introduite acceptée.
+
+Tout objectif non atteint doit être documenté.
+
+---
+
+# PARTIE 13 — STRATÉGIE D'IMPLÉMENTATION
+
+## 40. Exécution incrémentale
+
+Réalise les travaux selon les phases suivantes.
+
+### Phase 0 — Baseline
+
+- Analyse du code.
+- Analyse de Vibe.
+- Cartographie architecturale.
+- Inventaire des contrats protégés.
+- Analyse du packaging.
+- Analyse des mécanismes GitLab et signatures.
+- Tests initiaux.
+- Instrumentation initiale.
+- Benchmark initial.
+
+### Phase 1 — Stabilité critique
+
+- Single Writer.
+- Session Lease.
+- Identifiants stables.
+- Récupération des conflits.
+- Smart Resume.
+- Machine à états.
+
+### Phase 2 — Persistance et résilience
+
+- Persistance incrémentale.
+- Checkpoints.
+- Idempotence.
+- Auto Recovery.
+- Auto Completion.
+- Plan persistant.
+- Coordination avec le moniteur d'intégrité.
+
+### Phase 3 — Optimisation des tokens
+
+- Context Manager.
+- Compaction automatique.
+- Prompt caching.
+- Réduction des lectures redondantes.
+- Réduction des résultats volumineux.
+- Token Budget Manager.
+
+### Phase 4 — Performance
+
+- Warm Bridge utilisant Vibe embarqué.
+- Réutilisation sécurisée des ressources.
+- Streaming.
+- Optimisation IPC.
+- Optimisation des transactions.
+
+### Phase 5 — Validation finale
+
+- Tests complets.
+- Tests de sécurité.
+- Tests de signature.
+- Tests GitLab.
+- Tests de packaging.
+- Tests d'installation du VSIX.
+- Tests de résilience.
+- Tests de charge.
+- Benchmark final.
+
+Après chaque phase :
+
+1. Vérifie les modifications.
+2. Exécute les tests concernés.
+3. Vérifie les contraintes architecturales.
+4. Vérifie les contrôles de sécurité.
+5. Mesure les gains disponibles.
+6. Corrige les régressions introduites avant de poursuivre.
+7. Mets à jour le fichier de progression.
+
+Ne poursuis pas sur une base présentant une régression critique introduite par les modifications.
+
+Si une validation ne peut pas être exécutée pour une raison indépendante, documente le blocage et poursuis les travaux indépendants autorisés.
+
+## 41. Modifications minimales et réversibles
+
+Privilégie les changements ciblés.
+
+Ne réalise pas de réécriture complète du harnais.
+
+Ne remplace pas un composant uniquement parce qu'une implémentation différente existe dans Vibe.
+
+Ne crée pas une nouvelle abstraction lorsqu'un mécanisme existant peut être corrigé.
+
+Préserve les interfaces existantes.
+
+Si une évolution de schéma est indispensable, prévois une migration compatible avec les données existantes et une stratégie de retour arrière.
+
+Identifie les changements nécessitant une autorisation architecturale supplémentaire.
+
+Ne réalise pas ces changements sans autorisation.
+
+Ne publie pas de VSIX, ne pousse pas de modifications vers GitLab et ne modifie pas les environnements de production sans autorisation explicite.
+
+---
+
+# PARTIE 14 — LIVRABLES OBLIGATOIRES
+
+## 42. Documentation
+
+Crée les fichiers suivants en respectant l'organisation documentaire existante.
+
+### optimization-analysis.md
+
+- Architecture initiale.
+- Causes racines.
+- Analyse de Vibe.
+- Références au code source.
+- Contraintes protégées.
+- Solutions retenues.
+- Solutions rejetées.
+- Risques.
+
+### optimization-progress.md
+
+- Plan d'exécution.
+- Progression incrémentale.
+- Étapes terminées.
+- Étapes restantes.
+- Tests.
+- Blocages.
+- Checkpoint de reprise du travail.
+
+### optimization-benchmark.md
+
+- Méthodologie.
+- Environnement.
+- Baseline.
+- Métriques avant/après.
+- Comparaison Vibe.
+- Gains mesurés.
+- Limitations.
+
+### optimization-security-validation.md
+
+- Comparaison des mécanismes de sécurité avant/après.
+- Vérification du runtime Vibe embarqué.
+- Vérification du packaging VSIX.
+- Vérification de l'externalisation GitLab.
+- Vérification des AI Policies.
+- Vérification de ai-harness-config.
+- Vérification des signatures.
+- Vérification des contrôles d'intégrité.
+- Résultats des tests de sécurité.
+- Risques résiduels.
+
+### optimization-report.md
+
+- Résumé exécutif.
+- Architecture finale.
+- Liste des modifications.
+- Explication des corrections.
+- Diagrammes.
+- Résultats des tests.
+- Résultats des benchmarks.
+- Prérequis exacts.
+- Commandes de compilation.
+- Commandes de test.
+- Commandes de packaging.
+- Matrice de traçabilité.
+- Procédure de retour arrière.
+- Limitations.
+
+## 43. Matrice de non-régression architecturale
+
+Inclure obligatoirement une matrice :
+
+| Exigence protégée | Avant | Après | Preuve | Statut |
+|---|---|---|---|---|
+| Vibe embarqué dans VSIX | | | | |
+| Version Vibe conservée | | | | |
+| Packaging conservé | | | | |
+| GitLab externalisé | | | | |
+| AI Policies conservées | | | | |
+| ai-harness-config conservé | | | | |
+| Signatures conservées | | | | |
+| Chaîne de confiance conservée | | | | |
+| Intégrité runtime conservée | | | | |
+| Gouvernance outils conservée | | | | |
+| Intégration MCP conservée | | | | |
+| Authentification conservée | | | | |
+| API compatibles | | | | |
+| IHM compatible | | | | |
+| Données existantes compatibles | | | | |
+
+Utilise uniquement les statuts :
+
+```text
+PASS
+FAIL
+NOT_TESTED
+BLOCKED
+NOT_APPLICABLE
+```
+
+Chaque statut PASS doit être accompagné d'une preuve vérifiable.
+
+---
+
+# PARTIE 15 — CRITÈRES D'ACCEPTATION FINAUX
+
+## 44. Definition of Done
+
+La mission ne peut être déclarée entièrement terminée que si :
+
+- Le projet compile avec son environnement officiel.
+- Les tests existants sont exécutés et les résultats comparés à la baseline.
+- Les nouveaux tests nécessaires sont réussis.
+- Le VSIX est généré et inspecté.
+- Vibe demeure embarqué dans le VSIX.
+- Sa version reste conforme à l'existant.
+- Aucun nouveau téléchargement runtime de Vibe n'est nécessaire.
+- Les policies restent externalisées dans GitLab.
+- ai-harness-config reste externalisé dans GitLab.
+- Les signatures et la chaîne de confiance sont préservées.
+- Les contrôles de sécurité restent effectifs.
+- Les sessions sont stables.
+- Les conflits récupérables sont traités.
+- Les jobs récupérables reprennent automatiquement.
+- La persistance est incrémentale.
+- La compaction préserve les informations essentielles.
+- Les tâches poursuivent leur exécution automatiquement dans les limites autorisées.
+- Les gains de tokens et de performances sont mesurés.
+- Les contrats fonctionnels existants restent compatibles.
+- Aucune régression introduite n'est identifiée dans les validations exécutées.
+- Les limitations et validations non exécutées sont explicitement documentées.
+- Les résultats sont reproductibles.
+
+Une hypothèse, un test non exécuté ou une estimation ne constitue pas une preuve de réussite.
+
+Si un critère obligatoire n'est pas vérifié, déclare la mission partiellement validée.
+
+## 45. Instruction finale d'exécution
+
+Commence maintenant par analyser intégralement le dépôt actuel d'ODS-Entreprise.
+
+Ne te limite pas à la génération d'un rapport ou d'un plan.
+
+Implémente toutes les améliorations réalisables et autorisées.
+
+Utilise Mistral Vibe comme référence technique et conserve-le comme moteur embarqué dans le VSIX.
+
+Conserve les mécanismes actuels d'externalisation GitLab des AI Policies et de ai-harness-config.
+
+Conserve les signatures, les vérifications d'intégrité, les politiques de sécurité, la gouvernance et les frontières architecturales.
+
+Traite les causes racines plutôt que les symptômes.
+
+Privilégie les mécanismes déterministes du harnais plutôt que les appels LLM supplémentaires.
+
+Maintiens un état de progression persistant pour reprendre ton propre travail si une compaction ou une interruption se produit.
+
+Poursuis automatiquement les étapes réalisables jusqu'à leur complétion.
+
+Le résultat final doit être une version optimisée d'ODS-Entreprise, et non un nouveau harnais ni une copie de Mistral Vibe.
+
+L'amélioration des performances et de la résilience ne doit jamais être obtenue au détriment de la sécurité, de la gouvernance, de la stabilité architecturale ou de la compatibilité fonctionnelle.

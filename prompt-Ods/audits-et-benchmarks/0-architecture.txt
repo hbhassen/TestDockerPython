@@ -1,0 +1,1143 @@
+MISSION — ÉTAT DES LIEUX TECHNIQUE CIBLÉ ET ANONYMISÉ D'ODS-ENTREPRISE
+
+1. Rôle et objectif
+
+Tu agis exclusivement en tant qu'auditeur technique senior spécialisé dans les harnais IA agentiques, Java, Python, TypeScript, les extensions VS Code, Mistral Vibe, la persistance, la concurrence et la sécurité.
+
+Ta mission consiste à établir un état des lieux précis, factuel et vérifiable de l'implémentation actuelle d'ODS-Entreprise.
+
+Cet état des lieux sera transmis à un autre architecte chargé de prendre des décisions techniques avec le responsable du projet.
+
+Tu ne participes pas à la prise de décision.
+
+Tu dois exclusivement répondre aux questions suivantes :
+
+- Qu'est-ce qui est réellement implémenté actuellement ?
+- Comment cela fonctionne-t-il ?
+- Où est-ce implémenté ?
+- Quel composant en est responsable ?
+- Quelles configurations sont réellement utilisées ?
+- Quels comportements sont démontrés par le code ou les traces ?
+- Quelles informations restent inconnues ?
+- Quelles contradictions existent éventuellement entre les mécanismes actuels ?
+
+Tu dois décrire ce que fait ODS-Entreprise aujourd'hui, et non ce qu'il devrait faire demain.
+
+2. Périmètre strict
+
+L'audit concerne uniquement cinq sujets :
+
+1. Gestion du SHA-256 des fichiers du workspace utilisateur et du contrat baseHash.
+2. Garde anti-relecture et interactions avec la compaction et la détection des boucles.
+3. Persistance des conversations, des réponses LLM, des plans et des checkpoints.
+4. Policies signées et configurations ai-harness-config externalisées dans GitLab.
+5. Organisation actuelle des composants, dépendances et mécanismes de validation permettant d'évaluer ultérieurement une stratégie de correction sans régression.
+
+N'étends pas l'audit à d'autres sujets sauf lorsqu'une dépendance directe avec l'un de ces cinq points est démontrée.
+
+Les mécanismes de résilience, de complétion, de compaction, de gestion des sessions et de performance doivent uniquement être examinés dans la mesure où ils permettent de répondre aux questions de cet audit.
+
+3. Interdictions absolues
+
+Cette mission est un audit en lecture seule.
+
+Il est interdit de :
+
+- Choisir une solution architecturale.
+- Prendre une décision.
+- Comparer des solutions futures.
+- Recommander une solution.
+- Proposer une architecture cible.
+- Proposer des corrections.
+- Produire un plan d'implémentation.
+- Modifier le code source.
+- Modifier les policies.
+- Modifier ai-harness-config.
+- Modifier le runtime Mistral Vibe.
+- Modifier les configurations.
+- Modifier les signatures.
+- Modifier les tests.
+- Modifier les dépendances.
+- Modifier les bases de données.
+- Modifier les pipelines CI/CD.
+- Modifier le packaging VSIX.
+- Installer de nouvelles dépendances.
+- Effectuer un commit ou un push.
+- Publier un artefact.
+- Lancer des opérations susceptibles de modifier l'environnement.
+
+Le seul fichier que tu es autorisé à créer ou à mettre à jour est :
+
+"audit-architecture-actuelle.md"
+
+Tu peux analyser les tests existants et leurs résultats disponibles, mais tu ne dois pas prétendre avoir exécuté des validations qui n'ont pas réellement été réalisées.
+
+Ne termine aucune section par une recommandation.
+
+4. Contraintes architecturales déjà établies
+
+Les éléments suivants font partie des contraintes du projet et doivent être pris en compte lors de l'analyse :
+
+- Mistral Vibe doit rester embarqué dans le VSIX.
+- L'architecture générale existante doit être préservée.
+- Les policies doivent rester externalisées dans GitLab.
+- ai-harness-config doit rester externalisé dans GitLab.
+- Les mécanismes de signature et de vérification d'intégrité doivent être préservés.
+- Les contrôles de sécurité et de gouvernance doivent être conservés.
+- Les mécanismes existants d'intégration des outils natifs et MCP doivent être pris en compte.
+- Aucune régression fonctionnelle, architecturale ou de sécurité n'est acceptable.
+
+Ces contraintes ne constituent pas une preuve de l'implémentation actuelle.
+
+Tu dois vérifier le fonctionnement réel des composants concernés sans effectuer de modifications.
+
+---
+
+PARTIE A — CONFIDENTIALITÉ ET ANONYMISATION OBLIGATOIRE
+
+5. Règle générale
+
+Le rapport sera communiqué à un architecte externe au contexte de l'entreprise.
+
+Il doit être entièrement anonymisé.
+
+Aucune donnée confidentielle permettant d'identifier l'entreprise, son infrastructure, ses utilisateurs ou ses projets ne doit apparaître dans le résultat.
+
+L'anonymisation doit être appliquée dès la rédaction du rapport, y compris dans :
+
+- Les extraits de code.
+- Les logs.
+- Les messages d'erreur.
+- Les commandes.
+- Les tableaux.
+- Les diagrammes Mermaid.
+- Les payloads JSON.
+- Les exemples de configurations.
+- Les références aux fichiers.
+- Les preuves techniques.
+
+Ne crée jamais de version intermédiaire non anonymisée du rapport.
+
+6. Anonymisation des chemins
+
+Ne publie aucun chemin absolu réel provenant du PC ou d'un serveur.
+
+Remplace les chemins par des alias cohérents.
+
+Type de chemin| Alias à utiliser
+Racine du dépôt| REPO_ROOT/
+Projet utilisateur| WORKSPACE_ROOT/
+Installation de l'extension| EXTENSION_ROOT/
+Runtime Python embarqué| EMBEDDED_RUNTIME_ROOT/
+Configurations externalisées| CONFIG_ROOT/
+Policies| POLICIES_ROOT/
+Données runtime| RUNTIME_DATA_ROOT/
+Journaux| LOG_ROOT/
+Répertoire utilisateur| USER_HOME/
+Partage réseau| NETWORK_SHARE_01/
+
+Exemple fictif :
+
+"C:\Users\Collaborateur\Documents\Entreprise\ODS\gateway\src\main"
+
+doit devenir :
+
+"REPO_ROOT/gateway/src/main"
+
+Conserve les chemins relatifs nécessaires à la compréhension du code.
+
+Anonymise les noms de packages Java, de modules ou de fichiers lorsqu'ils contiennent une référence identifiable à l'entreprise.
+
+Conserve les noms génériques des classes et méthodes ainsi que les numéros de lignes réels.
+
+7. Anonymisation des URLs
+
+Anonymise toutes les URLs internes ou spécifiques à l'entreprise, notamment celles concernant :
+
+- GitLab.
+- Ray.
+- Les gateways IA.
+- Les fournisseurs LLM.
+- Les proxies.
+- Vault.
+- JFrog.
+- Les serveurs MCP.
+- Les services d'authentification.
+- Les APIs internes.
+- Les serveurs de télémétrie.
+- Les registres de dépendances.
+
+Utilise des domaines fictifs réservés.
+
+Ressource| Alias
+GitLab| https://gitlab.example.invalid
+Ray| https://ray.example.invalid
+Gateway LLM| https://llm-gateway.example.invalid
+Proxy| https://proxy.example.invalid
+Vault| https://vault.example.invalid
+JFrog| https://artifacts.example.invalid
+MCP| https://mcp-01.example.invalid
+Authentification| https://identity.example.invalid
+
+Anonymise également les chemins d'API confidentiels, namespaces, groupes GitLab, noms de dépôts, paramètres sensibles et identifiants organisationnels.
+
+Les URLs publiques de documentation, notamment celles du dépôt officiel de Mistral Vibe, peuvent être conservées.
+
+8. Anonymisation des identifiants et secrets
+
+Ne publie jamais :
+
+- De mot de passe.
+- De token d'accès.
+- De clé API.
+- De clé privée.
+- De JWT réel.
+- De certificat réel.
+- De cookie de session.
+- D'adresse IP réelle de l'entreprise.
+- D'adresse électronique interne.
+- De nom de collaborateur.
+- De nom de projet métier confidentiel.
+- D'identifiant de tenant.
+- De signature cryptographique réelle.
+- D'empreinte SHA-256 réelle d'un artefact confidentiel.
+- De contenu métier confidentiel.
+
+Utilise les alias suivants ou leurs équivalents :
+
+Donnée| Alias
+Entreprise| COMPANY
+Utilisateur| USER_01
+Projet| PROJECT_01
+Serveur| SERVER_01
+Adresse IP| IP_01
+Session| SESSION_01
+Job| JOB_01
+Requête| REQUEST_01
+Commit privé| COMMIT_01
+Empreinte SHA-256| HASH_01
+Signature| SIGNATURE_01
+Policy| POLICY_01
+Token| REDACTED_TOKEN
+Secret| REDACTED_SECRET
+
+Les alias doivent rester cohérents pendant tout le rapport.
+
+Deux identifiants originaux différents doivent recevoir deux alias différents.
+
+Les mêmes identifiants doivent conserver les mêmes alias afin de permettre la corrélation des événements.
+
+Ne crée pas de fichier contenant la correspondance entre les valeurs originales et les alias.
+
+9. Protection des policies et configurations
+
+Ne reproduis pas intégralement :
+
+- Les AI Policies.
+- Les system prompts confidentiels.
+- ai-harness-config.
+- Les configurations de déploiement.
+- Les configurations d'accès réseau.
+- Les listes de ressources autorisées.
+- Les informations relatives aux secrets.
+
+Décris uniquement la règle technique nécessaire pour répondre à la question.
+
+Exemple de restitution anonymisée :
+
+« POLICY_01 impose une lecture du fichier utilisateur pendant le tour agentique courant avant toute modification d'un fichier existant. »
+
+Précise si cette règle est directement lue dans une policy, appliquée par le code ou seulement mentionnée dans un prompt.
+
+Ne présente jamais une paraphrase comme une citation exacte.
+
+10. Préservation des informations techniques utiles
+
+L'anonymisation ne doit pas masquer les mécanismes nécessaires à l'analyse.
+
+Conserve, lorsqu'ils ne sont pas confidentiels :
+
+- Les noms génériques des classes et méthodes.
+- Les noms des outils.
+- Les noms des propriétés techniques.
+- Les numéros de lignes.
+- Les conditions logiques.
+- Les expressions mathématiques.
+- Les valeurs des seuils techniques.
+- Les limites de tokens.
+- Les durées.
+- Les versions publiques des dépendances.
+- Les états des jobs.
+- Les codes d'erreur.
+- Les structures JSON génériques.
+- Les mécanismes de transaction.
+- Les relations entre composants.
+
+Les horodatages peuvent être remplacés par des temps relatifs en conservant les durées réelles.
+
+Si une information ne peut pas être communiquée sans divulguer une donnée confidentielle, utilise :
+
+"REDACTED_CONFIDENTIAL"
+
+Ne modifie aucune valeur technique pour rendre les résultats plus favorables.
+
+N'effectue aucune transmission du code ou du rapport vers un service externe supplémentaire.
+
+---
+
+PARTIE B — MÉTHODOLOGIE ET PRÉVENTION DES HALLUCINATIONS
+
+11. Sources autorisées
+
+Analyse uniquement les éléments nécessaires aux cinq sujets :
+
+- Code source actuel.
+- Gateway Java.
+- Extension VS Code.
+- Bridge Python.
+- Runtime Mistral Vibe embarqué.
+- Contrats des outils natifs concernés.
+- Policies applicables.
+- ai-harness-config.
+- Configurations effectives disponibles.
+- Schémas de persistance.
+- Migrations existantes.
+- Tests existants.
+- Résultats de tests disponibles.
+- Logs d'exécution pertinents.
+- Rapports de benchmark.
+- Mécanismes de packaging VSIX.
+
+Ne présume pas qu'une fonctionnalité native de Mistral Vibe est effectivement utilisée par ODS-Entreprise simplement parce qu'elle existe dans le runtime embarqué.
+
+Ne mélange pas les résultats issus de différentes versions du projet.
+
+Identifie la version réellement analysée à l'aide d'un alias de commit et indique si des modifications locales existent.
+
+12. Classification obligatoire des affirmations
+
+Chaque affirmation technique doit être classée selon l'un ou plusieurs des niveaux suivants :
+
+- RUNTIME_VERIFIED : comportement réellement observé dans les traces disponibles.
+- SOURCE_VERIFIED : comportement démontré par le code et son chemin d'appel.
+- CONFIG_VERIFIED : configuration effectivement applicable démontrée.
+- TEST_VERIFIED : comportement démontré par un résultat de test identifiable.
+- TEST_PRESENT : test existant mais résultat d'exécution indisponible.
+- DOCUMENTED_ONLY : information uniquement présente dans la documentation.
+- INFERRED : conséquence déduite des preuves disponibles.
+- NOT_VERIFIABLE : preuves insuffisantes.
+
+La présence d'une classe ne prouve pas qu'elle est utilisée.
+
+La présence d'une propriété ne prouve pas que sa valeur est effective.
+
+La présence d'un test ne prouve pas qu'il a réussi.
+
+La présence d'un mécanisme de récupération ne prouve pas que la récupération fonctionne.
+
+Ne transforme jamais une hypothèse en fait.
+
+13. Registre central des preuves
+
+Chaque preuve doit posséder un identifiant unique.
+
+Format obligatoire :
+
+E001
+
+- Type : SOURCE / CONFIG / LOG / TEST / ARTIFACT / DOCUMENTATION
+- Version : COMMIT_01
+- Fichier anonymisé :
+- Classe ou module :
+- Méthode :
+- Numéros de lignes :
+- Extrait technique minimal et anonymisé :
+- Fait précisément démontré :
+- Limitation de la preuve :
+
+Une preuve peut être réutilisée pour plusieurs questions.
+
+Ne duplique pas inutilement les extraits.
+
+Chaque affirmation importante doit référencer une preuve ou être explicitement classée comme non vérifiable.
+
+---
+
+PARTIE C — SUJET 1 : GESTION DU SHA-256 DES FICHIERS UTILISATEUR
+
+14. Objectif
+
+Comprendre exactement comment ODS-Entreprise gère actuellement la lecture et la modification des fichiers du projet utilisateur.
+
+Distingue impérativement :
+
+- L'intégrité cryptographique des artefacts protégés du harnais.
+- La vérification des signatures des policies et configurations.
+- Le contrôle des modifications concurrentes des fichiers utilisateur.
+
+15. Questions
+
+S1-Q01. Pour quelle raison le SHA-256 est-il calculé pour les fichiers du workspace utilisateur, notamment pom.xml et les fichiers sources ?
+
+S1-Q02. Quel composant et quelle méthode calculent cette empreinte ?
+
+S1-Q03. Quel composant conserve cette empreinte après la lecture ?
+
+S1-Q04. Existe-t-il un registre interne des lectures, des versions ou des empreintes ?
+
+S1-Q05. Quelle est la durée de vie de ce registre : appel, tour LLM, tour agentique, job, session ou processus ?
+
+S1-Q06. Ce registre survit-il à une compaction, une reprise ou un redémarrage ?
+
+S1-Q07. Quel est le contrat JSON actuel et anonymisé de files_read concernant le contenu, le SHA-256 et les références éventuelles de lecture ?
+
+S1-Q08. Quel est le contrat JSON actuel et anonymisé de changes_propose concernant baseHash ?
+
+S1-Q09. Le LLM est-il obligé de transmettre explicitement baseHash ?
+
+S1-Q10. Cette obligation provient-elle du schéma de l'outil, du code Java, d'une policy signée ou d'une instruction contenue dans le prompt ?
+
+S1-Q11. Existe-t-il une obligation de lecture pendant le tour courant ? Quelle est la définition exacte du terme « tour » dans l'implémentation ?
+
+S1-Q12. Le harnais conserve-t-il indépendamment du contexte LLM la version du fichier utilisée pour préparer une modification ?
+
+S1-Q13. Que se passe-t-il si le fichier est modifié par l'utilisateur après sa lecture et avant l'application du patch ?
+
+S1-Q14. Comment sont prises en compte les modifications non sauvegardées dans VS Code ?
+
+S1-Q15. Existe-t-il une protection contre une modification concurrente intervenant entre la validation du hash et l'écriture effective ?
+
+S1-Q16. Comment sont traités les fichiers nouveaux, supprimés ou déplacés, notamment lorsque baseHash vaut MISSING ?
+
+S1-Q17. Après une compaction, quelles informations restent disponibles pour permettre au LLM de modifier un fichier précédemment lu ?
+
+S1-Q18. Quelles différences existent entre la gestion du SHA-256 des fichiers utilisateur et celle des artefacts protégés du harnais ?
+
+16. Tableau de restitution obligatoire
+
+Élément| Implémentation actuelle| Composant responsable| Persistance| Preuves
+Calcul SHA-256 utilisateur| | | | 
+Conservation du hash| | | | 
+Registre de lectures| | | | 
+Transmission du hash au LLM| | | | 
+Obligation baseHash| | | | 
+Lecture préalable| | | | 
+Validation avant écriture| | | | 
+Détection de modification concurrente| | | | 
+Gestion après compaction| | | | 
+Gestion après reprise| | | | 
+
+Produis également un diagramme Mermaid du chemin réellement implémenté :
+
+files_read → Calcul du hash → Stockage éventuel → Contexte LLM → changes_propose → Validation → Application.
+
+N'ajoute aucun composant qui n'existe pas dans l'implémentation actuelle.
+
+---
+
+PARTIE D — SUJET 2 : GARDE ANTI-RELECTURE ET DÉTECTION DES BOUCLES
+
+17. Objectif
+
+Comprendre exactement le fonctionnement actuel de la garde anti-relecture et ses interactions avec la compaction, baseHash, les policies et la détection des boucles.
+
+18. Questions
+
+S2-Q01. Où est implémentée la garde anti-relecture ?
+
+S2-Q02. Quelle condition exacte déclenche un refus ou une réponse unchanged:true ?
+
+S2-Q03. Sur quel périmètre les lectures répétitives sont-elles comptabilisées ?
+
+S2-Q04. Quelles informations permettent de déterminer qu'une lecture est redondante ?
+
+S2-Q05. La garde vérifie-t-elle uniquement que le fichier est inchangé ou également que son contenu reste disponible dans le contexte réellement transmis au LLM ?
+
+S2-Q06. Quel est le contenu exact et anonymisé de la réponse retournée après un refus ?
+
+S2-Q07. Le SHA-256 ou une référence de lecture valide est-il retourné lors d'une réponse unchanged:true ?
+
+S2-Q08. Existe-t-il un cache des contenus précédemment lus ?
+
+S2-Q09. Existe-t-il un mécanisme permettant de restituer un contenu ancien qui n'est plus disponible dans le contexte LLM ?
+
+S2-Q10. Comment les lectures sont-elles invalidées lorsque le fichier, le workspace ou les autorisations changent ?
+
+S2-Q11. La garde connaît-elle les exigences de lecture préalable imposées par les policies avant une modification ?
+
+S2-Q12. Une lecture obligatoire avant écriture peut-elle être refusée ?
+
+S2-Q13. Le comportement historique de deux refus suivis d'une lecture autorisée au troisième essai existe-t-il encore ?
+
+S2-Q14. Quel composant déclenche la compaction ?
+
+S2-Q15. Quelle expression mathématique exacte déclenche cette compaction ?
+
+S2-Q16. Les valeurs 81 920, 40 000 et 4 096 mentionnées dans les benchmarks précédents sont-elles toujours présentes et effectivement utilisées ?
+
+S2-Q17. Comment sont distingués la fenêtre de contexte, les tokens d'entrée, la limite de génération et le budget de summarization ?
+
+S2-Q18. Après compaction, les résultats originaux de files_read restent-ils disponibles dans la persistance, dans le contexte LLM ou dans aucun des deux ?
+
+S2-Q19. Une fenêtre de messages récents originaux est-elle conservée ?
+
+S2-Q20. Comment sont détectés et traités les résumés tronqués ou invalides ?
+
+S2-Q21. Où est implémenté le détecteur de boucle DEVAI-065 ou son équivalent ?
+
+S2-Q22. Le détecteur dépend-il de l'historique conversationnel compacté ou d'informations opérationnelles indépendantes ?
+
+S2-Q23. Les compteurs de répétition et de progression survivent-ils à une compaction et à une reprise ?
+
+S2-Q24. Quelle action réelle est déclenchée lorsqu'une boucle improductive est détectée ?
+
+S2-Q25. Existe-t-il un chemin permettant au système de répéter les lectures, régénérer le plan et consommer des tokens sans produire de modification effective ?
+
+S2-Q26. Les logs disponibles démontrent-ils une contradiction entre la garde anti-relecture, baseHash et la compaction ?
+
+19. Tableau du comportement réel
+
+Situation| Réponse réelle de la garde| Contenu disponible au LLM| Preuve de lecture disponible| Preuves
+Première lecture| | | | 
+Fichier inchangé, contenu disponible| | | | 
+Fichier inchangé, contenu perdu après compaction| | | | 
+Fichier inchangé, lecture obligatoire| | | | 
+Fichier modifié| | | | 
+Lecture après reprise| | | | 
+Lecture après changement de permissions| | | | 
+
+Si le harnais ne suit pas une information nécessaire à une décision, indique NOT_TRACKED.
+
+20. Vérification mathématique obligatoire
+
+Reproduis exactement la condition de compaction actuelle.
+
+Indique :
+
+- Les variables réellement utilisées.
+- Leur signification.
+- Leur valeur par défaut.
+- Leur valeur déclarée.
+- Leur valeur effective.
+- Leur provenance.
+
+Évalue cette condition avec :
+
+- 0 token d'entrée.
+- 10 000 tokens d'entrée.
+- 20 000 tokens d'entrée.
+- 40 000 tokens d'entrée.
+
+Si les valeurs effectives ne sont pas disponibles, présente les calculs comme des simulations conditionnelles.
+
+Indique uniquement les résultats mathématiques et les conséquences démontrables.
+
+Ne propose aucune nouvelle valeur de configuration.
+
+---
+
+PARTIE E — SUJET 3 : PERSISTANCE INCRÉMENTALE ET DURABILITÉ
+
+21. Objectif
+
+Comprendre exactement comment les conversations, les réponses LLM, les résultats d'outils, les plans, les jobs et les checkpoints sont actuellement persistés.
+
+Identifier les mécanismes déjà présents et les garanties réellement fournies.
+
+22. Questions
+
+S3-Q01. Quelle technologie de persistance est réellement utilisée ?
+
+S3-Q02. Quels sont les tables, collections ou fichiers responsables de la persistance ?
+
+S3-Q03. Quelle est la source de vérité de l'état d'une conversation et d'un job ?
+
+S3-Q04. Le système réécrit-il intégralement l'historique lors d'une sauvegarde ?
+
+S3-Q05. Quelles écritures sont déjà incrémentales ?
+
+S3-Q06. Existe-t-il un journal d'événements append-only ?
+
+S3-Q07. Quelles opérations sont actuellement transactionnelles ?
+
+S3-Q08. Quels identifiants ou contraintes d'unicité empêchent les duplications ?
+
+S3-Q09. Comment sont gérées les révisions des checkpoints ?
+
+S3-Q10. Comment Single Writer, claimTurn ou Session Lease protègent-ils les écritures ?
+
+S3-Q11. Comment un ancien worker est-il empêché de continuer à écrire après avoir perdu son lease ?
+
+S3-Q12. Comment une réponse LLM reçue du bridge Python est-elle persistée ?
+
+S3-Q13. Cette réponse est-elle durablement enregistrée avant l'exécution des outils ?
+
+S3-Q14. Existe-t-il un identifiant stable permettant de récupérer une réponse LLM déjà reçue ?
+
+S3-Q15. Existe-t-il un acquittement entre le bridge et la gateway après persistance durable ?
+
+S3-Q16. Que se passe-t-il si le worker disparaît entre la réception du résultat et sa sauvegarde ?
+
+S3-Q17. Que se passe-t-il lorsque save() retourne CONFLICT ou lève une exception ?
+
+S3-Q18. Que se passe-t-il si save() réussit mais complete() ou finish() échoue ?
+
+S3-Q19. Quel est le comportement exact du chemin SUPERSEDED ?
+
+S3-Q20. Comment sont persistés les appels d'outils et leurs résultats ?
+
+S3-Q21. Comment le système identifie-t-il les opérations ayant déjà produit un effet externe ?
+
+S3-Q22. Une reprise peut-elle provoquer la réexécution d'une opération déjà terminée ?
+
+S3-Q23. Le plan d'exécution est-il persisté indépendamment de l'historique conversationnel ?
+
+S3-Q24. Les étapes du plan disposent-elles d'identifiants stables ?
+
+S3-Q25. Une mise à jour du plan est-elle incrémentale ou remplace-t-elle le plan complet ?
+
+S3-Q26. Les étapes terminées, les identifiants de session et de job, les budgets et les résultats d'outils sont-ils conservés lors d'une reprise ?
+
+S3-Q27. Les modifications du code peuvent-elles être appliquées et validées progressivement ?
+
+S3-Q28. Existe-t-il des mécanismes de migration et de compatibilité avec les anciennes sessions ?
+
+S3-Q29. Les données opérationnelles persistées sont-elles stockées dans un périmètre distinct des artefacts protégés par le moniteur d'intégrité ?
+
+23. Tableau de persistance obligatoire
+
+Donnée| Stockage actuel| Écriture complète ou incrémentale| Transaction| Clé d'unicité| Récupérable après crash| Preuves
+Conversation| | | | | | 
+Message utilisateur| | | | | | 
+Réponse LLM| | | | | | 
+Appel d'outil| | | | | | 
+Résultat d'outil| | | | | | 
+Plan| | | | | | 
+Étape du plan| | | | | | 
+Registre des lectures| | | | | | 
+Checkpoint| | | | | | 
+Job| | | | | | 
+Budget et métriques| | | | | | 
+
+Produis un diagramme de séquence Mermaid du fonctionnement réel entre :
+
+Bridge Python → Gateway → Persistance → Checkpoint → Traitement des outils → Mise à jour du plan → Continuation ou finalisation.
+
+Identifie les frontières transactionnelles réellement présentes.
+
+Indique les fenêtres de défaillance démontrables sans proposer de correction.
+
+24. Analyse ciblée de l'incident historique du step 29
+
+Si les traces correspondantes sont disponibles, examine l'incident suivant :
+
+- Une réponse LLM aurait été retournée par le bridge Python.
+- Son résultat n'aurait pas été persisté par la gateway.
+- Le heartbeat se serait arrêté.
+- Le lease aurait expiré.
+- Le job serait passé en SUSPENDED.
+
+Analyse les chemins save(), complete(), finish(), CONFLICT et SUPERSEDED.
+
+Distingue :
+
+- Les événements réellement observés.
+- Les causes démontrées.
+- Les hypothèses possibles.
+- Les informations manquantes.
+
+Ne considère pas les descriptions historiques comme des faits vérifiés sans consulter les preuves correspondantes.
+
+Ne sélectionne pas arbitrairement une cause lorsque plusieurs restent possibles.
+
+---
+
+PARTIE F — SUJET 4 : POLICIES ET CONFIGURATIONS SIGNÉES
+
+25. Objectif
+
+Comprendre précisément quelles règles sont actuellement définies dans le code, les prompts, les policies signées ou ai-harness-config.
+
+Documenter les mécanismes existants d'externalisation, de chargement, de signature et de vérification.
+
+26. Questions
+
+S4-Q01. Où sont stockées les policies et ai-harness-config ? Utilise exclusivement des chemins et URLs anonymisés.
+
+S4-Q02. Quel composant est responsable de leur récupération ?
+
+S4-Q03. À quel moment sont-ils récupérés : build, installation, démarrage ou runtime ?
+
+S4-Q04. Quel mécanisme de signature est utilisé ?
+
+S4-Q05. Quel composant vérifie les signatures ?
+
+S4-Q06. Quels fichiers et métadonnées sont couverts par les signatures ?
+
+S4-Q07. Quelle est la priorité entre les valeurs codées en dur, les valeurs par défaut, les configurations locales et les configurations signées ?
+
+S4-Q08. Où est définie exactement l'obligation de lecture préalable à l'écriture ?
+
+S4-Q09. Où est définie l'obligation de transmettre baseHash ?
+
+S4-Q10. Où est définie la durée de validité d'une preuve de lecture ?
+
+S4-Q11. Où sont définies les règles de la garde anti-relecture ?
+
+S4-Q12. Ces règles sont-elles appliquées par des contrôles déterministes ou uniquement par des instructions données au LLM ?
+
+S4-Q13. Les seuils de compaction et les limites de génération sont-ils externalisés dans ai-harness-config ?
+
+S4-Q14. Les budgets de durée, de tokens, de retry et de continuation sont-ils externalisés ?
+
+S4-Q15. Les policies imposent-elles une lecture fraîche pendant chaque tour agentique ?
+
+S4-Q16. Comment une configuration ou une policy actualisée est-elle prise en compte dans une session déjà active ?
+
+S4-Q17. Quel est le comportement actuel en cas de signature invalide ?
+
+S4-Q18. Quel est le comportement actuel lorsque GitLab est indisponible ?
+
+S4-Q19. Quel mécanisme de cache, de rafraîchissement et de versionnement existe ?
+
+S4-Q20. Quel processus technique existe actuellement pour modifier officiellement une policy ou une configuration puis la signer ?
+
+S4-Q21. Existe-t-il des restrictions organisationnelles documentées concernant ces modifications ?
+
+S4-Q22. Quels mécanismes protègent le runtime Vibe embarqué et les configurations signées contre les modifications non autorisées ?
+
+S4-Q23. Le moniteur d'intégrité surveille-t-il également les fichiers runtime légitimement modifiables ?
+
+S4-Q24. Une écriture légitime de checkpoint ou de données runtime peut-elle provoquer une suspension de sécurité ?
+
+S4-Q25. Comment une session reprend-elle actuellement après une vérification d'intégrité réussie ?
+
+27. Matrice de localisation réelle des règles
+
+Règle| Code Java| Prompt| Policy signée| ai-harness-config| Configuration locale| Source réellement prioritaire| Preuves
+Lecture avant modification| | | | | | | 
+Lecture pendant le tour courant| | | | | | | 
+baseHash obligatoire| | | | | | | 
+Validité de la preuve de lecture| | | | | | | 
+Garde anti-relecture| | | | | | | 
+Seuil de compaction| | | | | | | 
+Max output tokens| | | | | | | 
+Limite de summarization| | | | | | | 
+Budget global du job| | | | | | | 
+Retry| | | | | | | 
+Auto Recovery| | | | | | | 
+Auto Completion| | | | | | | 
+Autorisations des outils| | | | | | | 
+Vérification d'intégrité| | | | | | | 
+
+Ne propose aucune modification des règles.
+
+Expose uniquement leur localisation, leur contenu technique utile, leur priorité et leur application actuelle.
+
+---
+
+PARTIE G — SUJET 5 : ORGANISATION DES COMPOSANTS ET VALIDATION DE NON-RÉGRESSION
+
+28. Objectif
+
+Comprendre les responsabilités actuelles, le niveau de couplage des composants, les dépendances existantes et les mécanismes de validation disponibles.
+
+Ces informations permettront ultérieurement de définir une stratégie de correction.
+
+Tu ne dois pas définir cette stratégie.
+
+29. Questions
+
+S5-Q01. Quel composant possède réellement la boucle agentique principale ?
+
+S5-Q02. Quel composant construit le contexte transmis au LLM ?
+
+S5-Q03. Quel composant possède la responsabilité de la compaction ?
+
+S5-Q04. Quel composant possède les sessions, les jobs, les checkpoints et les plans ?
+
+S5-Q05. Existe-t-il des mécanismes redondants entre la gateway Java et Mistral Vibe ?
+
+S5-Q06. Quelles fonctionnalités natives de Vibe sont effectivement utilisées par ODS-Entreprise ?
+
+S5-Q07. Quelle version de Vibe est actuellement embarquée ?
+
+S5-Q08. Comment son packaging dans le VSIX est-il assuré ?
+
+S5-Q09. Le bridge Python fonctionne-t-il comme un processus persistant ou est-il recréé pour chaque appel ?
+
+S5-Q10. Le streaming est-il actuellement disponible de bout en bout ?
+
+S5-Q11. Quels comportements relatifs à la compaction sont déterminés uniquement par les configurations ?
+
+S5-Q12. Quels modules sont directement impliqués dans la garde anti-relecture et baseHash ?
+
+S5-Q13. Quels modules sont directement impliqués dans la persistance et la récupération des sessions ?
+
+S5-Q14. Quelles dépendances existent entre ces modules ?
+
+S5-Q15. Existe-t-il des feature flags ou des mécanismes de configuration permettant d'isoler certains comportements ?
+
+S5-Q16. Quels tests existants couvrent la compaction, la lecture et l'écriture ?
+
+S5-Q17. Quels tests existants couvrent la persistance, la concurrence et les reprises ?
+
+S5-Q18. Quels tests existants couvrent la complétion automatique et la détection des boucles ?
+
+S5-Q19. Quels tests existants couvrent les signatures, les policies, l'intégrité et le packaging VSIX ?
+
+S5-Q20. Existe-t-il des tests reproduisant les anomalies historiques identifiées ?
+
+S5-Q21. Existe-t-il un environnement de benchmark reproductible ?
+
+S5-Q22. Comment sont actuellement mesurés les appels LLM, les compactions, les tokens et les lectures ?
+
+S5-Q23. Comment le système mesure-t-il la progression fonctionnelle d'une tâche ?
+
+S5-Q24. À quels moments la limite globale de durée du job est-elle contrôlée ?
+
+S5-Q25. Les budgets de temps et de tokens sont-ils conservés lors des reprises automatiques ?
+
+S5-Q26. Quels mécanismes existants déterminent qu'une tâche est réellement terminée et non simplement qu'un appel LLM est terminé ?
+
+S5-Q27. Quels sont les prérequis réels de compilation, de test et de packaging ?
+
+S5-Q28. Quels mécanismes assurent actuellement la compatibilité avec les sessions et données persistées existantes ?
+
+S5-Q29. Quelles validations peuvent être exécutées indépendamment pour chaque composant, d'après les scripts et configurations de test existants ?
+
+S5-Q30. Quelles validations nécessitent plusieurs composants ou un environnement d'intégration complet ?
+
+30. Matrice des responsabilités actuelles
+
+Responsabilité| Extension VS Code| Gateway Java| Bridge Python| Vibe| Autre composant| Propriétaire réel| Preuves
+Agent Loop| | | | | | | 
+Construction du contexte| | | | | | | 
+Compaction| | | | | | | 
+Lecture des fichiers| | | | | | | 
+Validation baseHash| | | | | | | 
+Application des modifications| | | | | | | 
+Garde anti-relecture| | | | | | | 
+Détection des boucles| | | | | | | 
+Planification| | | | | | | 
+Persistance| | | | | | | 
+Sessions| | | | | | | 
+Checkpoints| | | | | | | 
+Résilience| | | | | | | 
+Complétion| | | | | | | 
+Gestion des budgets| | | | | | | 
+Policies et gouvernance| | | | | | | 
+Intégrité| | | | | | | 
+
+Utilise :
+
+- RESPONSIBLE
+- PARTICIPATES
+- NOT_INVOLVED
+- UNKNOWN
+
+31. Matrice des validations existantes
+
+Fonctionnalité| Tests existants| Type de test| Exécutable indépendamment| Dernier résultat disponible| Couverture démontrée| Preuves
+Compaction| | | | | | 
+Historique| | | | | | 
+SHA-256 utilisateur| | | | | | 
+Lecture et écriture| | | | | | 
+Anti-relecture| | | | | | 
+Plan| | | | | | 
+Persistance| | | | | | 
+Checkpoints| | | | | | 
+Concurrence| | | | | | 
+Résilience| | | | | | 
+Complétion| | | | | | 
+Budgets| | | | | | 
+Policies| | | | | | 
+Signatures| | | | | | 
+Intégrité| | | | | | 
+Packaging VSIX| | | | | | 
+Vibe embarqué| | | | | | 
+Outils natifs et MCP| | | | | | 
+
+Ne présente pas une couverture théorique comme une validation exécutée.
+
+---
+
+PARTIE H — FORMAT OBLIGATOIRE DES RÉPONSES
+
+32. Structure individuelle de chaque réponse
+
+Réponds individuellement à chacune des questions.
+
+Utilise exactement le format suivant.
+
+Sx-Qxx — Intitulé de la question
+
+Réponse directe :
+
+Réponse factuelle, précise et sans ambiguïté.
+
+Utilise YES, NO, PARTIAL, NOT_VERIFIABLE ou NOT_APPLICABLE lorsque cela convient à la question.
+
+Implémentation actuelle :
+
+Décris uniquement le mécanisme réellement présent.
+
+Comportement réel :
+
+Décris ce que fait le système et dans quelles conditions.
+
+Composant responsable :
+
+Identifie le composant réellement responsable.
+
+Localisation :
+
+Indique le chemin relatif anonymisé, la classe, la méthode et les numéros de lignes.
+
+Configuration effective :
+
+Indique les propriétés concernées, leurs valeurs par défaut et leurs valeurs effectivement vérifiées.
+
+Si aucune configuration n'intervient, indique NOT_APPLICABLE.
+
+État d'implémentation :
+
+Utilise l'un des statuts suivants :
+
+- IMPLEMENTED_ACTIVE
+- IMPLEMENTED_DISABLED
+- IMPLEMENTED_NOT_USED
+- PARTIALLY_IMPLEMENTED
+- NOT_IMPLEMENTED
+- NOT_VERIFIABLE
+- NOT_APPLICABLE
+
+Niveau de vérification :
+
+RUNTIME_VERIFIED / SOURCE_VERIFIED / CONFIG_VERIFIED / TEST_VERIFIED / TEST_PRESENT / DOCUMENTED_ONLY / INFERRED / NOT_VERIFIABLE.
+
+Preuves :
+
+Références E001, E002, etc.
+
+Contradictions constatées :
+
+Indique uniquement les contradictions démontrées ou NONE_IDENTIFIED.
+
+Informations manquantes :
+
+Indique ce qui empêche éventuellement une réponse complète.
+
+Ne termine pas la réponse par une recommandation.
+
+---
+
+PARTIE I — SYNTHÈSE FACTUELLE DESTINÉE À L'ARBITRAGE
+
+33. Matrice de synthèse obligatoire
+
+Place au début du rapport une matrice contenant exclusivement les cinq sujets étudiés.
+
+Sujet| Fonctionnement actuel| Composant responsable| Mécanismes existants| Contraintes démontrées| Contradictions constatées| Preuves| Informations manquantes
+S1 — SHA-256 utilisateur| | | | | | | 
+S2 — Anti-relecture| | | | | | | 
+S3 — Persistance| | | | | | | 
+S4 — Policies et configurations signées| | | | | | | 
+S5 — Organisation des composants et validation| | | | | | | 
+
+Cette matrice doit permettre à un autre architecte de comprendre rapidement l'état des lieux.
+
+N'ajoute aucune colonne de recommandation, de solution cible, de préférence ou de décision.
+
+34. Matrice des interactions actuelles
+
+Documente uniquement les interactions pertinentes.
+
+Mécanisme A| Mécanisme B| Interaction actuellement implémentée| Effet observé| Contradiction démontrée| Preuves
+Compaction| Historique| | | | 
+Compaction| SHA-256 utilisateur| | | | 
+Compaction| Garde anti-relecture| | | | 
+Compaction| Plan d'exécution| | | | 
+Compaction| Détection des boucles| | | | 
+Garde anti-relecture| Lecture obligatoire| | | | 
+baseHash| changes_propose| | | | 
+Persistance| Checkpoints| | | | 
+Persistance| Réponses LLM| | | | 
+Checkpoints| Session Lease| | | | 
+Plan| Complétion| | | | 
+Auto Recovery| Budgets| | | | 
+Auto Completion| Détecteur de boucle| | | | 
+Moniteur d'intégrité| Écritures runtime| | | | 
+Configurations signées| Comportements effectifs| | | | 
+
+N'invente pas d'interaction si l'un des mécanismes n'existe pas.
+
+---
+
+PARTIE J — PRODUCTION DU RAPPORT
+
+35. Fichier attendu
+
+Crée un fichier unique :
+
+"audit-architecture-actuelle.md"
+
+Le fichier doit respecter cette organisation :
+
+1. Résumé exécutif factuel.
+2. Périmètre et limitations.
+3. Identification anonymisée de la version analysée.
+4. Matrice de synthèse des cinq sujets.
+5. Sujet 1 — Gestion actuelle du SHA-256 utilisateur.
+6. Sujet 2 — Garde anti-relecture et interactions.
+7. Sujet 3 — Persistance actuelle.
+8. Sujet 4 — Policies et configurations signées.
+9. Sujet 5 — Organisation des composants et validation.
+10. Matrice des interactions actuelles.
+11. Contradictions démontrées.
+12. Registre central des preuves anonymisées.
+13. Informations manquantes.
+14. Contrôle de complétude.
+15. Contrôle d'anonymisation.
+16. Conclusion exclusivement factuelle.
+
+Le rapport doit être autonome et compréhensible par un architecte qui ne dispose pas directement du dépôt.
+
+Ne crée aucun autre document.
+
+36. Gestion incrémentale de l'audit
+
+Afin d'éviter une perte de progression pendant ta propre analyse :
+
+- Enregistre progressivement les réponses dans le fichier Markdown.
+- Attribue immédiatement des identifiants aux preuves.
+- Ne conserve pas toutes les découvertes uniquement dans le contexte conversationnel.
+- Réutilise les preuves déjà enregistrées.
+- Évite les relectures complètes injustifiées.
+- Maintiens la liste des questions traitées et restantes dans le fichier.
+- Après une compaction ou une interruption, reprends depuis les informations déjà enregistrées.
+- Ne recommence pas intégralement l'audit si le rapport partiel reste disponible et valide.
+
+Toutes les écritures dans le rapport doivent être anonymisées dès leur création.
+
+37. Contrôle de complétude
+
+Avant de terminer, vérifie que toutes les questions ont reçu une réponse individuelle.
+
+Indicateur| Valeur
+Questions sujet 1| 18 attendues
+Questions sujet 2| 26 attendues
+Questions sujet 3| 29 attendues
+Questions sujet 4| 25 attendues
+Questions sujet 5| 30 attendues
+Total des questions| 128 attendues
+Questions traitées| 
+Questions vérifiées| 
+Questions partiellement vérifiées| 
+Questions non vérifiables| 
+Questions non traitées| 
+Preuves collectées| 
+Sujets documentés| 5 attendus
+Fichiers source modifiés| 0 attendu
+Décisions architecturales prises| 0 attendu
+Recommandations formulées| 0 attendu
+
+Indique les identifiants exacts des questions non traitées ou non vérifiables.
+
+Distingue les catégories de vérification lorsqu'elles se recouvrent.
+
+Ne déclare pas l'audit complet si certaines questions sont silencieusement omises.
+
+38. Contrôle final d'anonymisation
+
+Relis intégralement le rapport avant de terminer.
+
+Recherche notamment la présence résiduelle :
+
+- De chemins absolus Windows.
+- De chemins absolus Linux.
+- De chemins réseau UNC.
+- De noms d'utilisateurs.
+- De noms d'entreprise.
+- De noms de projets confidentiels.
+- D'URLs GitLab internes.
+- D'URLs Ray internes.
+- D'URLs Vault internes.
+- D'URLs de gateways internes.
+- D'adresses IP réelles.
+- De tokens.
+- De clés API.
+- De JWT.
+- De certificats.
+- De signatures réelles.
+- D'empreintes réelles confidentielles.
+- D'identifiants organisationnels.
+- De contenus confidentiels dans les extraits de code ou de logs.
+
+Corrige toute fuite identifiée exclusivement dans le rapport Markdown.
+
+Ajoute le tableau :
+
+Contrôle| Statut
+Chemins absolus anonymisés| 
+URLs internes anonymisées| 
+Identifiants anonymisés| 
+Secrets absents| 
+Données métier confidentielles absentes| 
+Policies reproduites uniquement sous forme minimale autorisée| 
+Extraits techniques anonymisés| 
+Diagrammes anonymisés| 
+Cohérence des alias| 
+Informations techniques nécessaires préservées| 
+
+Utilise PASS, FAIL ou NOT_VERIFIABLE.
+
+Ne déclare pas le rapport entièrement anonymisé si un contrôle important reste non vérifié.
+
+39. Conclusion obligatoire
+
+La conclusion doit exclusivement présenter, pour chacun des cinq sujets :
+
+- Ce qui existe réellement.
+- Ce qui est effectivement utilisé.
+- Ce qui est partiellement implémenté.
+- Ce qui est absent dans le périmètre vérifié.
+- Ce qui dépend des configurations.
+- Ce qui dépend des policies.
+- Ce qui dépend du code.
+- Les contradictions démontrées.
+- Les informations non vérifiables.
+
+Aucune recommandation.
+
+Aucune comparaison de solutions futures.
+
+Aucune décision architecturale.
+
+Aucune proposition de correction.
+
+Aucun plan d'implémentation.
+
+40. Instruction finale
+
+Commence maintenant l'analyse en lecture seule de l'implémentation actuelle d'ODS-Entreprise.
+
+Réponds aux 128 questions portant exclusivement sur les cinq sujets définis.
+
+Analyse les mécanismes réellement présents et effectivement utilisés.
+
+Appuie chaque affirmation importante sur des preuves identifiables.
+
+Préserve la confidentialité de l'entreprise grâce à une anonymisation systématique et cohérente.
+
+Ne prends aucune décision à la place du responsable du projet.
+
+Ne recommande aucune solution.
+
+Ne modifie aucun fichier à l'exception de audit-architecture-actuelle.md.
+
+Le résultat attendu est un état des lieux technique, factuel, ciblé, vérifiable et anonymisé.
+
+Ton rôle s'arrête à la collecte, à la vérification et à la restitution des faits.
+
+L'interprétation architecturale, le choix des solutions et la rédaction du futur prompt de correction seront réalisés séparément.
