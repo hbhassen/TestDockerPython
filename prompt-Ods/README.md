@@ -1,6 +1,6 @@
 # ODS-Entreprise — Archive des prompts
 
-Les prompts sont classés par sujet dans cet index. Les fichiers sources déjà publiés dans le dépôt sont recopiés sans modification de contenu ; aucun fichier historique à la racine n'est supprimé ou déplacé. Les versions distinctes de prompts retrouvées dans les échanges sont également conservées. Les rapports d'exécution, captures et inventaires de code contenant des observations d'environnement ne sont pas inclus : ils ne constituent pas des prompts d'implémentation.
+Les prompts sont classés par sujet dans cet index. Les fichiers sources originaux déjà publiés dans le dépôt sont recopiés sans modification de contenu ; les reconstitutions et compléments explicitement identifiés peuvent être enrichis ; aucun fichier historique à la racine n'est supprimé ou déplacé. Les versions distinctes de prompts retrouvées dans les échanges sont également conservées. Les rapports d'exécution, captures et inventaires de code contenant des observations d'environnement ne sont pas inclus : ils ne constituent pas des prompts d'implémentation.
 
 ## 1. Origines, externalisation et interface graphique
 
@@ -11,7 +11,7 @@ Les prompts sont classés par sujet dans cet index. Les fichiers sources déjà 
 | [REWORK.TXT](REWORK.TXT) | Refactoring historique du harnais, optimisation et résilience | Original Git |
 | [0-prompt-plan](0-prompt-plan) | Plan d'exécution dynamique, épinglé, rétractable | Original Git |
 | [0-interface-discussion-RECONSTITUE.md](0-interface-discussion-RECONSTITUE.md) | Distinction utilisateur / LLM / outils natifs / MCP, streaming, plan, boutons, approbations | Reconstitution explicitement identifiée ; texte initial autonome non retrouvé |
-| [0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md](0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md) | Prompt ciblé : messages utilisateur, réponse LLM, exécution et résultats d'outils natifs/MCP | Reconstitution ciblée ; citation historique D11.8.9 et modalités complémentaires explicitement distinguées |
+| [0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md](0-interface-messages-llm-utilisateur-outils-RECONSTITUE.md) | Prompt ciblé : interface historique utilisateur/LLM/outils natifs/MCP, Aperçu/Source/Copier, plan épinglé, restauration et préservation ; 84 exigences, 60 scénarios | Reconstitution enrichie par trois captures : 22 observations, 13 estimations chromatiques non contractuelles ; citation historique D11.8.9 préservée |
 
 Les exigences graphiques originales du bouton d'envoi et du plan, ainsi que l'obligation de préservation du rendu des messages et outils, figurent également dans la Phase 2 aux sections D11.8.1 à D11.8.9, D12.14 et D13.13. La reconstitution complète ces références, sans les remplacer.
 
@@ -54,6 +54,7 @@ Les formulations historiques et reconstructions nécessaires d'E01 et d'E03 rest
 |---|---|---|
 | [0-test-auto.md](0-test-auto.md) | Campagne E2E automatisée, qualification du harnais et du VSIX | Original Git |
 | [0-auto.md](0-auto.md) | Correction du pilotage automatique de VS Code | Original Git |
+| [0-vsix-runtime-autonome.md](0-vsix-runtime-autonome.md) | VSIX autonome : JRE/Python/Vibe et dépendances internes embarqués, build et qualification sans installation externe ; 60 exigences, 36 scénarios | Nouveau prompt d'implémentation, 21 décembre 2026 |
 | [variantes/ODS-Entreprise_Prompt_E2E_Qualification_Harnais_GLM.md](variantes/ODS-Entreprise_Prompt_E2E_Qualification_Harnais_GLM.md) | Variante qualification du harnais avec GLM | Original fichier d'échange |
 | [variantes/ODS-Entreprise_Prompt_E2E_Complet_Build_Installation_GLM.md](variantes/ODS-Entreprise_Prompt_E2E_Complet_Build_Installation_GLM.md) | Variante build, installation et tests GLM | Original fichier d'échange |
 | [variantes/ODS-Entreprise_Prompt_Campagne_E2E_Python_Autonome.md](variantes/ODS-Entreprise_Prompt_Campagne_E2E_Python_Autonome.md) | Variante campagne Python autonome | Original fichier d'échange |
