@@ -43,10 +43,11 @@ Le fichier d'échange `ODS-Entreprise_C01_Prompt-implementation.md` est strictem
 | [0-E01.md](0-E01.md) | E01 — architecture multi-agents, contrats, délégation, permissions, exécution, budgets, persistance, restitution, qualification | Original Git étendu, dernière version publiée avant cette archive |
 | [variantes/0-E01-premiere-version.md](variantes/0-E01-premiere-version.md) | Première version consolidée E01 | Original Git historique ; à conserver comme archive, pas comme référence finale |
 | [0-E03.md](0-E03.md) | E03 — hooks déterministes, adaptatifs et gouvernés, dix sous-lots, contrats, scénarios, Quality Gates | Prompt final original généré dans les échanges |
+| [0-E04.md](0-E04.md) | E04 — Knowledge Engine natif, hybride, adaptatif et gouverné ; E04.1–E04.10, 1 328 exigences individuelles, 1 956 scénarios individualisés, 12 contrats KC01–KC12, 12 Quality Gates KG01–KG12, 12 familles de livrables KDEL01–KDEL12 | Consolidation du cadrage validé le 22 décembre 2026 ; citations des validations disponibles (H), formulations opérationnelles reconstruites (R), scénarios et précisions complémentaires (C) |
 
 **E02 :** aucun prompt final d'implémentation E02 n'a été retrouvé. Le cadrage E02 avait été écarté avant sa finalisation. Aucun texte fictif n'est présenté comme un prompt validé. Ce statut ne crée pas une nouvelle évolution.
 
-Les formulations historiques et reconstructions nécessaires d'E01 et d'E03 restent distinguées conformément aux indications présentes dans leurs documents respectifs.
+Les formulations historiques et reconstructions nécessaires d'E01, d'E03 et d'E04 restent distinguées conformément aux indications présentes dans leurs documents respectifs. E04 s'applique après ses prérequis (Phases 1 et 2, C01–C08, E01 et E03) ; il ne déclenche pas les prompts d'audit, d'inventaire ou la campagne indépendante test_automatique. La présence des scénarios dans le document ne constitue pas un verdict d'exécution.
 
 ## 5. Qualification et automatisation
 
